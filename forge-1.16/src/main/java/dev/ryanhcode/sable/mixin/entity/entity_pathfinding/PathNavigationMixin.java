@@ -1,20 +1,21 @@
 package dev.ryanhcode.sable.mixin.entity.entity_pathfinding;
 
 import dev.ryanhcode.sable.Sable;
-import dev.ryanhcode.sable.api.SubLevelHelper;
-import dev.ryanhcode.sable.api.entity.EntitySubLevelUtil;
-import dev.ryanhcode.sable.companion.math.Pose3d;
+import dev.ryanhcode.sable.companion.SubLevelAccess;
+import dev.ryanhcode.sable.companion.math.JOMLConversion;
+import dev.ryanhcode.sable.companion.math.Pose3dc;
 import dev.ryanhcode.sable.mixinterface.entity.pathfinding.PathExtension;
-import dev.ryanhcode.sable.sublevel.SubLevel;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
-import net.minecraft.util.math.BlockPos;
 import net.minecraft.entity.MobEntity;
-import net.minecraft.pathfinding.PathNavigator;
-import net.minecraft.world.World;
-import net.minecraft.world.Region;
+import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraft.pathfinding.Path;
 import net.minecraft.pathfinding.PathFinder;
-import net.minecraft.util.math.vector.Vector3d;import org.jetbrains.annotations.Nullable;
+import net.minecraft.pathfinding.PathNavigator;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.world.Region;
+import net.minecraft.world.World;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -25,6 +26,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.Iterator;
 import java.util.Set;
 
+/**
+ * 1.16.5 适配说明：
+ * - createPath 签名没有 float followRange 参数，descriptor 为 (Ljava/util/Set;IZI)Lnet/minecraft/pathfinding/Path;，
+ *   followRange 在方法内通过 Attributes.FOLLOW_RANGE 读取。
+ * - resetStuckTimeout 在 1.16.5 为 private 方法，使用带占位实现的 @Shadow。
+ * - BlockPos.containing(Vector3d) 与 Vector3i#getCenter 在 1.16.5 不存在，改用 new BlockPos / Vector3d.atCenterOf。
+ * - 坐标变换统一使用 JOML 向量。
+ */
 @Mixin(PathNavigator.class)
 public abstract class PathNavigationMixin {
 
@@ -52,11 +61,13 @@ public abstract class PathNavigationMixin {
     protected abstract boolean canUpdatePath();
 
     @Shadow
-    protected abstract void resetStuckTimeout();
+    private void resetStuckTimeout() {
+        throw new AssertionError();
+    }
 
-    @Inject(method = "createPath(Ljava/util/Set;IZIF)Lnet/minecraft/pathfinding/Path;", at = @At("HEAD"), cancellable = true)
-    private void sable$createPath(final Set<BlockPos> globalSet, final int i, final boolean bl, final int j, final float f, final CallbackInfoReturnable<Path> cir) {
-        SubLevel trackingSubLevel = Sable.HELPER.getTrackingSubLevel(this.mob);
+    @Inject(method = "createPath(Ljava/util/Set;IZI)Lnet/minecraft/pathfinding/Path;", at = @At("HEAD"), cancellable = true)
+    private void sable$createPath(final Set<BlockPos> globalSet, final int i, final boolean bl, final int j, final CallbackInfoReturnable<Path> cir) {
+        SubLevelAccess trackingSubLevel = Sable.HELPER.getTrackingSubLevel(this.mob);
 
         final Iterator<BlockPos> iter = globalSet.iterator();
         while (trackingSubLevel == null && iter.hasNext()) {
@@ -72,9 +83,10 @@ public abstract class PathNavigationMixin {
             } else if (this.path != null && !this.path.isDone() && globalSet.contains(this.targetPos)) {
                 cir.setReturnValue(this.path);
             } else {
-                final Pose3d pose = trackingSubLevel.logicalPose();
-                final Vector3d localMobPosition = pose.transformPositionInverse(this.mob.position());
-                final BlockPos localMobBlockPosition = BlockPos.containing(localMobPosition);
+                final float followRange = (float) this.mob.getAttributeValue(Attributes.FOLLOW_RANGE);
+                final Pose3dc pose = trackingSubLevel.logicalPose();
+                final org.joml.Vector3d localMobPosition = pose.transformPositionInverse(JOMLConversion.toJOML(this.mob.position()));
+                final BlockPos localMobBlockPosition = new BlockPos(localMobPosition.x, localMobPosition.y, localMobPosition.z);
 
                 this.level.getProfiler().push("pathfind_sub_level");
 
@@ -86,27 +98,25 @@ public abstract class PathNavigationMixin {
                         localSet.add(globalPos);
                         continue;
                     }
-                    final Vector3d globalPosVec = globalPos.getCenter();
-                    final Vector3d localPosVec = pose.transformPositionInverse(globalPosVec);
-                    localSet.add(BlockPos.containing(localPosVec));
+                    final Vector3d globalPosVec = Vector3d.atCenterOf(globalPos);
+                    final org.joml.Vector3d localPosVec = pose.transformPositionInverse(JOMLConversion.toJOML(globalPosVec));
+                    localSet.add(new BlockPos(localPosVec.x, localPosVec.y, localPosVec.z));
                 }
 
                 final BlockPos blockPos = bl ? localMobBlockPosition.above() : localMobBlockPosition;
-                final int k = (int) (f + (float) i);
+                final int k = (int) (followRange + (float) i);
                 final Region pathNavigationRegion = new Region(this.level, blockPos.offset(-k, -k, -k), blockPos.offset(k, k, k));
-                final Path path = this.pathFinder.findPath(pathNavigationRegion, this.mob, localSet, f, j, this.maxVisitedNodesMultiplier);
+                final Path newPath = this.pathFinder.findPath(pathNavigationRegion, this.mob, localSet, followRange, j, this.maxVisitedNodesMultiplier);
                 this.level.getProfiler().pop();
-                if (path != null && path.getTarget() != null) {
-                    this.targetPos = path.getTarget();
+                if (newPath != null && newPath.getTarget() != null) {
+                    this.targetPos = newPath.getTarget();
                     this.reachRange = j;
                     this.resetStuckTimeout();
-                    ((PathExtension) path).sable$setLocalPath(this.level, true);
+                    ((PathExtension) newPath).sable$setLocalPath(this.level, true);
                 }
 
-
-                cir.setReturnValue(path);
+                cir.setReturnValue(newPath);
             }
         }
     }
-
 }
