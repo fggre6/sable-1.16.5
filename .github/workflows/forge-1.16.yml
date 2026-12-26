@@ -47,11 +47,28 @@ jobs:
 
       - name: Verify distributable jar
         run: |
+          ls -lh build/libs/
+          jar tf build/libs/sable-2.0.3.jar > jar-contents.txt
+          missing=0
+          {
+            echo "### Jar verification"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          for p in \
+            'sable.mixins.json' \
+            'sable.refmap.json' \
+            'META-INF/services/dev.ryanhcode.sable.api.physics.PhysicsPipelineProvider' \
+            'natives/sable_rapier/sable_rapier_binaries.zip.l4z'; do
+            if grep -qF "$p" jar-contents.txt; then
+              echo "OK   $p" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "MISSING $p" | tee -a "$GITHUB_STEP_SUMMARY"
+              missing=1
+            fi
+          done
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
           test -f build/libs/sable-2.0.3.jar
-          jar tf build/libs/sable-2.0.3.jar | grep -F 'sable.mixins.json'
-          jar tf build/libs/sable-2.0.3.jar | grep -F 'sable.refmap.json'
-          jar tf build/libs/sable-2.0.3.jar | grep -F 'META-INF/services/dev.ryanhcode.sable.api.physics.PhysicsPipelineProvider'
-          jar tf build/libs/sable-2.0.3.jar | grep -F 'natives/sable_rapier/sable_rapier_binaries.zip.l4z'
+          exit $missing
 
       - name: Upload Forge 1.16.5 artifacts
         uses: actions/upload-artifact@v4
@@ -107,10 +124,13 @@ jobs:
           echo "---- key lines ----"
           grep -E "Done \(|ERROR|Mixin apply|Exception|Caused by|SABLE" server-smoke.log | head -160 || true
           if grep -q "Done (" server-smoke.log; then
-            echo "SERVER_STARTED_OK"
+            echo "### SERVER_STARTED_OK" >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "SERVER_NOT_READY"
+            echo "### SERVER_NOT_READY" >> "$GITHUB_STEP_SUMMARY"
           fi
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          grep -E "Done \(|ERROR|Mixin apply|Exception|Caused by|SABLE" server-smoke.log | head -80 >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload smoke test logs
         if: always()
