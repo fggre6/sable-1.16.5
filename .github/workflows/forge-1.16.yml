@@ -139,13 +139,21 @@ jobs:
           cd smoke-server
           if [ -f run.sh ]; then
             chmod +x run.sh
-            timeout 180 ./run.sh nogui > server-smoke.log 2>&1 || true
+            ./run.sh nogui > server-smoke.log 2>&1 &
           else
-            timeout 180 java -Xmx2G -jar forge-1.16.5-36.2.42.jar nogui > server-smoke.log 2>&1 || true
+            java -Xmx2G -jar forge-1.16.5-36.2.42.jar nogui > server-smoke.log 2>&1 &
           fi
+          SERVER_PID=$!
+          for i in $(seq 1 90); do
+            if grep -q "Done (" server-smoke.log; then break; fi
+            if ! kill -0 "$SERVER_PID" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          kill "$SERVER_PID" 2>/dev/null || true
+          wait "$SERVER_PID" 2>/dev/null || true
           echo "---- key lines ----"
           grep -E "Done \(|ERROR|Mixin apply|Exception|Caused by|SABLE" server-smoke.log | head -160 || true
-          grep -E "Mixin apply|MixinTransformerError|MixinInitialisationError|Caused by|Crash report|Failed to|NoClassDef|NoSuchMethod|ClassNotFound|FATAL|ERROR|SABLE|Exception in thread" server-smoke.log | grep -vE "^\s+at |\tat " | head -35 | while IFS= read -r line; do
+          grep -E "Mixin apply|MixinTransformerError|MixinInitialisationError|Caused by|Crash report|Failed to|NoClassDef|NoSuchMethod|ClassNotFound|FATAL|ERROR|SABLE|Exception|at dev\.ryanhcode\.sable" server-smoke.log | grep -vE "^\s+at (java|sun|net\.minecraft|cpw|org\.spongepowered|com\.mojang)" | head -45 | while IFS= read -r line; do
             echo "::error::SMOKE ${line//$'\r'/}" | cut -c1-900
           done || true
           if grep -q "Done (" server-smoke.log; then
