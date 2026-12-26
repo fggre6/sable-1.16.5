@@ -22,7 +22,7 @@ public interface BlockAndTintGetterMixin {
      * @author RyanH
      * @reason Make brightness queries in plots use the plot light engine
      */
-    @Overwrite(aliases = {"func_226658_a_"})
+    @Overwrite
     default int getBrightness(final LightType lightLayer, final BlockPos blockPos) {
         WorldLightManager engine = this.getLightEngine();
 
@@ -46,7 +46,7 @@ public interface BlockAndTintGetterMixin {
      * @author RyanH
      * @reason Make brightness queries in plots use the plot light engine
      */
-    @Overwrite(aliases = {"func_226659_b_"})
+    @Overwrite
     default int getRawBrightness(final BlockPos blockPos, final int i) {
         WorldLightManager engine = this.getLightEngine();
 

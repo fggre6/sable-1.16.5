@@ -17,7 +17,7 @@ public class HitResultMixin {
      * @author RyanH
      * @reason Use the entity distance squared function instead of a manual one
      */
-    @Overwrite(aliases = {"func_237486_a_"})
+    @Overwrite
     public double distanceTo(final Entity entity) {
         // `distanceTo` is a misleading name, as the original method calculates the distance *squared*
         return entity.distanceToSqr(this.location);

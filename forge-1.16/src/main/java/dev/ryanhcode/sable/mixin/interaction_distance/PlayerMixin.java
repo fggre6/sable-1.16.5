@@ -1,63 +1,36 @@
 package dev.ryanhcode.sable.mixin.interaction_distance;
 
 import dev.ryanhcode.sable.Sable;
-import dev.ryanhcode.sable.api.SubLevelHelper;
+import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.companion.math.JOMLConversion;
 import dev.ryanhcode.sable.sublevel.SubLevel;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.world.World;
 import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.Unique;
 
 /**
- * Fixes interaction distance on entity and block interactions
+ * 1.16.5 safe degradation:
+ * Upstream injected {@code PlayerEntity#blockInteractionRange}, {@code #canInteractWithBlock}
+ * and {@code #canInteractWithEntity}, none of which exist in 1.16.5 (interaction distance
+ * is checked in {@code ServerPlayNetHandler} / {@code PlayerController} via hardcoded constants).
+ * A reusable sub-level-aware reach helper is provided for callers instead of invalid injections.
  */
 @Mixin(PlayerEntity.class)
-public abstract class PlayerMixin extends LivingEntity {
+public abstract class PlayerMixin {
 
-    protected PlayerMixin(final EntityType<? extends LivingEntity> entityType, final World level) {
-        super(entityType, level);
-    }
-
-    @Shadow
-    public abstract double blockInteractionRange();
-
-    @Inject(method = "canInteractWithBlock", at = @At("HEAD"), cancellable = true)
-    private void sable$canInteractWithBlock(final BlockPos pos, final double slop, final CallbackInfoReturnable<Boolean> cir) {
-        final Object subLevelAccess = Sable.HELPER.getContaining(this.level(), pos);
-
-        if (subLevelAccess instanceof SubLevel) {
-            final SubLevel subLevel = (SubLevel) subLevelAccess;
-            final double rangeWithSlop = this.blockInteractionRange() + slop;
-            final Vector3d eyePos = subLevel.logicalPose().transformPositionInverse(JOMLConversion.toJOML(this.getEyePosition(1.0F)));
-
-            final boolean closeEnough = (new AxisAlignedBB(pos)).distanceToSqr(eyePos) < rangeWithSlop * rangeWithSlop;
-
-            if (closeEnough) cir.setReturnValue(true);
+    @Unique
+    private boolean sable$canInteractWithSubLevel(final AxisAlignedBB bounds, final double range) {
+        final Entity self = (Entity) (Object) this;
+        final World level = self.level;
+        final SubLevelAccess subLevelAccess = Sable.HELPER.getContaining(level, JOMLConversion.toJOML(bounds.getCenter()));
+        if (!(subLevelAccess instanceof SubLevel)) {
+            return false;
         }
+        final org.joml.Vector3d eyePos = subLevelAccess.logicalPose().transformPositionInverse(
+                JOMLConversion.toJOML(self.getEyePosition(1.0F)));
+        return bounds.distanceToSqr(JOMLConversion.toMojang(eyePos)) < range * range;
     }
-
-    @Inject(method = "canInteractWithEntity(Lnet/minecraft/util/math/AxisAlignedBB;D)Z", at = @At("HEAD"), cancellable = true)
-    private void sable$canInteractWithEntity(final AxisAlignedBB aabb, final double slop, final CallbackInfoReturnable<Boolean> cir) {
-        final Object subLevelAccess = Sable.HELPER.getContaining(this.level(), aabb.getBottomCenter());
-
-        if (subLevelAccess instanceof SubLevel) {
-            final SubLevel subLevel = (SubLevel) subLevelAccess;
-            final double rangeWithSlop = this.blockInteractionRange() + slop;
-            final Vector3d eyePos = subLevel.logicalPose().transformPositionInverse(JOMLConversion.toJOML(this.getEyePosition(1.0F)));
-
-            final boolean closeEnough = aabb.distanceToSqr(eyePos) < rangeWithSlop * rangeWithSlop;
-
-            if (closeEnough) cir.setReturnValue(true);
-        }
-    }
-
 }

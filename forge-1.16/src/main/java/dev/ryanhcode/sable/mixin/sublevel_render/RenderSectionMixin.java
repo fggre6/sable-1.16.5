@@ -48,7 +48,7 @@ public class RenderSectionMixin implements RenderSectionExtension {
      * @author RyanH
      * @reason Fixes distance check to take sublevels into account
      */
-    @Overwrite(aliases = {"func_188280_f"})
+    @Overwrite
     public double getDistToPlayerSqr() {
         final ClientWorld level = Minecraft.getInstance().level;
         final ActiveRenderInfo camera = Minecraft.getInstance().gameRenderer.getMainCamera();

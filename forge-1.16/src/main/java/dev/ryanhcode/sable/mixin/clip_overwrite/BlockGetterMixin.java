@@ -31,7 +31,7 @@ public interface BlockGetterMixin {
      * @author RyanH
      * @reason Overwrites raycasts to take sublevels into account
      */
-    @Overwrite(aliases = {"func_217299_a"})
+    @Overwrite
     default BlockRayTraceResult clip(final RayTraceContext clipContext) {
         final IBlockReader self = (IBlockReader) this;
 

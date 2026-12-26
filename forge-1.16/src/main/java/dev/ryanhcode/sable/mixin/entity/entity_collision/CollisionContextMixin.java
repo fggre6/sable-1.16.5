@@ -19,7 +19,7 @@ public interface CollisionContextMixin {
      * @author Ocelot
      * @reason Use pre-allocated collision context instead
      */
-    @Overwrite(aliases = {"func_216374_a"})
+    @Overwrite
     static ISelectionContext of(final Entity entity) {
         return entity != null ? ((EntityExtension) entity).sable$getCollisionContext() : empty();
     }

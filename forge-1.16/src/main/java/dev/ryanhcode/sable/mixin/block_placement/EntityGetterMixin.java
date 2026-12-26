@@ -34,7 +34,7 @@ public interface EntityGetterMixin {
      * @author RyanH
      * @reason Taking sub-levels into account
      */
-    @Overwrite(aliases = {"func_195585_a"})
+    @Overwrite
     default boolean isUnobstructed(@Nullable final Entity pEntity, final VoxelShape voxelShape) {
         if (voxelShape.isEmpty()) {
             return true;

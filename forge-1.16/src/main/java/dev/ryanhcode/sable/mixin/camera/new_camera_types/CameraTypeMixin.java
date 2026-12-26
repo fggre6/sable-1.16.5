@@ -52,7 +52,7 @@ public class CameraTypeMixin {
      * @author RyanH
      * @reason Sable camera type. TODO: Make this not as incompatible
      */
-    @Overwrite(aliases = {"func_243194_c"})
+    @Overwrite
     public PointOfView cycle() {
         if ((Object) this == SableCameraTypes.SUB_LEVEL_VIEW) {
             return SableCameraTypes.SUB_LEVEL_VIEW_UNLOCKED;
