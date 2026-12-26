@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.entity.EntitySubLevelUtil;
 import dev.ryanhcode.sable.mixinhelpers.entity.entity_riding_sub_level_vehicle.EntityRidingSubLevelVehicleHelper;
+import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.entity.Entity;
@@ -19,17 +20,18 @@ import java.util.function.Function;
 @Mixin(EntityType.class)
 public class EntityTypeMixin {
 
-    @Inject(method = {"method_17843", "lambda$loadEntityRecursive$7"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;startRiding(Lnet/minecraft/world/entity/Entity;Z)Z"))
+    // 1.16.5: EntityType#lambda$loadEntityRecursive$4 spawns passengers and calls Entity#startRiding.
+    @Inject(method = "lambda$loadEntityRecursive$4", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;startRiding(Lnet/minecraft/entity/Entity;Z)Z"))
     private static void sable$startRidingEntity(final CompoundNBT compoundTag,
                                                 final World level,
                                                 final Function function,
                                                 final Entity entity,
                                                 final CallbackInfoReturnable<Entity> cir,
                                                 @Local(ordinal = 1) final Entity newEntity) {
-        final SubLevel vehicleSubLevel = Sable.HELPER.getContaining(entity);
+        final SubLevelAccess vehicleSubLevel = Sable.HELPER.getContaining(entity);
 
-        if (vehicleSubLevel != null && EntitySubLevelUtil.shouldKick(newEntity)) {
-            final Vector3d pos = EntityRidingSubLevelVehicleHelper.kickRidingEntity(newEntity, vehicleSubLevel);
+        if (vehicleSubLevel instanceof SubLevel && EntitySubLevelUtil.shouldKick(newEntity)) {
+            final Vector3d pos = EntityRidingSubLevelVehicleHelper.kickRidingEntity(newEntity, (SubLevel) vehicleSubLevel);
             newEntity.setPos(pos);
         }
     }

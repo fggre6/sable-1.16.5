@@ -4,20 +4,21 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.authlib.GameProfile;
 import dev.ryanhcode.sable.Sable;
-import dev.ryanhcode.sable.api.SubLevelHelper;
-import dev.ryanhcode.sable.sublevel.SubLevel;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.network.play.server.SPlayerPositionLookPacket;
-import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.network.play.ServerPlayNetHandler;
+import dev.ryanhcode.sable.companion.SubLevelAccess;
+import dev.ryanhcode.sable.companion.math.JOMLConversion;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.network.play.ServerPlayNetHandler;
+import net.minecraft.network.play.server.SPlayerPositionLookPacket;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.world.World;
-import net.minecraft.util.math.vector.Vector3d;import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
-import java.util.Set;
+import java.util.Collections;
 
 @Mixin(ServerPlayerEntity.class)
 public abstract class ServerPlayerMixin extends PlayerEntity {
@@ -37,7 +38,7 @@ public abstract class ServerPlayerMixin extends PlayerEntity {
             return;
         }
 
-        final SubLevel containingSubLevel = Sable.HELPER.getContaining(vehicle);
+        final SubLevelAccess containingSubLevel = Sable.HELPER.getContaining(vehicle);
 
         if (containingSubLevel == null) {
             original.call(instance, x, y, z, rot1, rot2);
@@ -45,7 +46,8 @@ public abstract class ServerPlayerMixin extends PlayerEntity {
         }
 
         this.absMoveTo(x, y, z, rot1, rot2);
-        final Vector3d pos = containingSubLevel.logicalPose().transformPositionInverse(this.position());
-        this.connection.send(new SPlayerPositionLookPacket(pos.x, pos.y, pos.z, rot1, rot2, Set.of(), -1));
+        final Vector3d pos = JOMLConversion.toMojang(containingSubLevel.logicalPose().transformPositionInverse(JOMLConversion.toJOML(this.position())));
+        // Java 8: Set.of() does not exist; use Collections.emptySet().
+        this.connection.send(new SPlayerPositionLookPacket(pos.x, pos.y, pos.z, rot1, rot2, Collections.emptySet(), -1));
     }
 }

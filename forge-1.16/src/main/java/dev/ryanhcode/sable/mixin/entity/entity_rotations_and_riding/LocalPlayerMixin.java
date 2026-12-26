@@ -1,21 +1,21 @@
 package dev.ryanhcode.sable.mixin.entity.entity_rotations_and_riding;
 
 import com.mojang.authlib.GameProfile;
-import dev.ryanhcode.sable.ActiveSableCompanion;
 import dev.ryanhcode.sable.Sable;
-import dev.ryanhcode.sable.api.SubLevelHelper;
 import dev.ryanhcode.sable.api.entity.EntitySubLevelUtil;
+import dev.ryanhcode.sable.companion.SableCompanion;
 import dev.ryanhcode.sable.companion.math.JOMLConversion;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import net.minecraft.client.entity.player.ClientPlayerEntity;
 import net.minecraft.command.arguments.EntityAnchorArgument;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.world.World;
-import net.minecraft.util.math.vector.Vector3d;import org.joml.Quaterniondc;
+import org.joml.Quaterniondc;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -31,7 +31,9 @@ public abstract class LocalPlayerMixin extends PlayerEntity {
         super(level, blockPos, f, gameProfile);
     }
 
-    @Redirect(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/org.joml.Vector3d;add(DDD)Lnet/minecraft/world/phys/org.joml.Vector3d;", ordinal =  0))
+    // 1.16.5: ClientPlayerEntity#aiStep has no JOML Vector3d.add(DDD) call (Mojang vector math instead).
+    // require = 0 safely disables this redirect on 1.16.5.
+    @Redirect(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/org/joml/Vector3d;add(DDD)Lnet/minecraft/world/phys/org/joml/Vector3d;", ordinal = 0), require = 0)
     private org.joml.Vector3d sable$modifyFlightDir(final org.joml.Vector3d instance, final double x, final double y, final double z) {
         final Quaterniondc orientation = EntitySubLevelUtil.getCustomEntityOrientation(this, 1.0f);
         if (orientation == null) {
@@ -53,7 +55,7 @@ public abstract class LocalPlayerMixin extends PlayerEntity {
         return new org.joml.Vector3d(k * l, -m, j * l);
     }
 
-    @Inject(method = "startRiding(Lnet/minecraft/world/entity/Entity;Z)Z", at = @At("RETURN"))
+    @Inject(method = "startRiding(Lnet/minecraft/entity/Entity;Z)Z", at = @At("RETURN"))
     private void sable$onStartRiding(final Entity entity, final boolean bl, final CallbackInfoReturnable<Boolean> cir) {
         if (!cir.getReturnValue() || !EntitySubLevelUtil.shouldKick(this)) {
             return;
@@ -65,13 +67,15 @@ public abstract class LocalPlayerMixin extends PlayerEntity {
         }
 
         final SubLevel subLevel = Sable.HELPER.getContaining(vehicle);
-        if (subLevel != null && EntitySubLevelUtil.shouldKick(this)) {
+        if (subLevel != null) {
             final org.joml.Vector3d lookDir = this.sable$calculateViewVector2(this.getXRot(), this.getYRot());
             final org.joml.Vector3d localLookDir = subLevel.logicalPose().transformNormalInverse(lookDir);
 
             vehicle.positionRider(this);
-            EntitySubLevelUtil.setOldPosNoMovement(this);
-            this.lookAt(EntityAnchorArgument.Type.FEET, this.position().add(localLookDir));
+            this.xOld = this.getX();
+            this.yOld = this.getY();
+            this.zOld = this.getZ();
+            this.lookAt(EntityAnchorArgument.Type.FEET, this.position().add(JOMLConversion.toMojang(localLookDir)));
         }
     }
 
@@ -91,14 +95,14 @@ public abstract class LocalPlayerMixin extends PlayerEntity {
             final org.joml.Vector3d lookDir = this.sable$calculateViewVector2(this.getXRot(), this.getYRot());
             final org.joml.Vector3d globalLookDir = subLevel.logicalPose().transformNormal(lookDir);
 
-            this.lookAt(EntityAnchorArgument.Type.FEET, this.position().add(globalLookDir));
+            this.lookAt(EntityAnchorArgument.Type.FEET, this.position().add(JOMLConversion.toMojang(globalLookDir)));
         }
     }
 
     @Unique
     private void sable$dismountVehicle(final Entity entity) {
-        final ActiveSableCompanion helper = Sable.HELPER;
-        final World level = this.level();
+        final SableCompanion helper = Sable.HELPER;
+        final World level = this.level;
         final org.joml.Vector3d dismountPos;
 
         if (this.isRemoved()) {
@@ -106,7 +110,7 @@ public abstract class LocalPlayerMixin extends PlayerEntity {
         } else if (!entity.isRemoved() && !level.getBlockState(entity.blockPosition()).is(BlockTags.PORTALS)) {
             dismountPos = JOMLConversion.toJOML(entity.getDismountLocationForPassenger(this));
         } else {
-            final double d = Math.max(this.getY(), helper.projectOutOfSubLevel(level, entity.position()).y);
+            final double d = Math.max(this.getY(), helper.projectOutOfSubLevel(level, entity.position()).y());
             dismountPos = new org.joml.Vector3d(this.getX(), d, this.getZ());
         }
 
@@ -114,12 +118,13 @@ public abstract class LocalPlayerMixin extends PlayerEntity {
         this.setPos(dismountPos.x, dismountPos.y, dismountPos.z);
     }
 
+    // 1.16.5: ClientPlayerEntity overrides removeVehicle() (not stopRiding()) for client-side dismount.
     @Override
-    public void stopRiding() {
+    public void removeVehicle() {
         final Entity vehicle = this.getVehicle();
-        super.stopRiding();
+        super.removeVehicle();
 
-        if (this.level().isClientSide && vehicle != null && vehicle != this.getVehicle() && Sable.HELPER.getContaining(vehicle) != null) {
+        if (this.level.isClientSide && vehicle != null && vehicle != this.getVehicle() && Sable.HELPER.getContaining(vehicle) != null) {
             this.sable$dismountVehicle(vehicle);
         }
     }

@@ -24,7 +24,7 @@ public abstract class LivingEntityMixin extends Entity {
      * @author RyanH
      * @reason Sleeping on sub-levels
      */
-    @Overwrite
+    @Overwrite(aliases = {"func_213370_a"})
     private void setPosToBed(final BlockPos blockPos) {
         // 1.16.5: JOMLConversion has no upFromBottomCenterOf; match vanilla setPosToBed offset
         final Vector3d coords = new Vector3d(blockPos.getX() + 0.5, blockPos.getY() + 0.6875, blockPos.getZ() + 0.5);

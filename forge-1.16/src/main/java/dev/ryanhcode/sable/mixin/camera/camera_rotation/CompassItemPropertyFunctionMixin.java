@@ -23,7 +23,7 @@ public abstract class CompassItemPropertyFunctionMixin {
      * @author RyanH
      * @reason Take into account sub-levels
      */
-    @Overwrite
+    @Overwrite(aliases = {"func_239443_a_"})
     private double getAngleTo(final Vector3d localPos, final Entity entity) {
         double entityX = entity.getX();
         double entityZ = entity.getZ();

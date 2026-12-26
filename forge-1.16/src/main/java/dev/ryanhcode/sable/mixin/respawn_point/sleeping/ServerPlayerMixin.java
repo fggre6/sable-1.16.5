@@ -23,7 +23,7 @@ public abstract class ServerPlayerMixin extends Entity {
      * @author RyanH
      * @reason Sleeping on sub-levels
      */
-    @Overwrite
+    @Overwrite(aliases = {"func_241158_g_"})
     private boolean isReachableBedBlock(final BlockPos blockPos) {
         final Vector3d bedPos = Vector3d.atBottomCenterOf(blockPos);
         org.joml.Vector3d pos = JOMLConversion.toJOML(this.position());

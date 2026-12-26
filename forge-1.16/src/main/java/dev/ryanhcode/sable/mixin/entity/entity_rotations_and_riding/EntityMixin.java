@@ -2,24 +2,24 @@ package dev.ryanhcode.sable.mixin.entity.entity_rotations_and_riding;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import dev.ryanhcode.sable.ActiveSableCompanion;
 import dev.ryanhcode.sable.Sable;
-import dev.ryanhcode.sable.api.SubLevelHelper;
 import dev.ryanhcode.sable.api.entity.EntitySubLevelUtil;
+import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.companion.math.JOMLConversion;
 import dev.ryanhcode.sable.mixinhelpers.entity.entity_riding_sub_level_vehicle.EntityRidingSubLevelVehicleHelper;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.tracking_points.SubLevelTrackingPointSavedData;
 import net.minecraft.command.arguments.EntityAnchorArgument;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.entity.Entity;
 import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.nbt.ListNBT;
 import net.minecraft.nbt.INBT;
-import net.minecraft.world.server.ServerWorld;
-import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.entity.Entity;
+import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.world.World;
-import net.minecraft.util.math.vector.Vector3d;import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.server.ServerWorld;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Quaterniondc;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -37,7 +37,7 @@ public abstract class EntityMixin {
     @Nullable
     private Entity vehicle;
 
-    @Shadow(aliases = {"field_233557_ao_"})
+    @Shadow
     private Vector3d position;
 
     @Shadow
@@ -46,43 +46,36 @@ public abstract class EntityMixin {
     @Shadow
     public abstract boolean hasPassenger(Entity entity);
 
-    @Shadow(aliases = {"func_213303_ch"})
+    @Shadow
     public abstract Vector3d position();
 
     @Shadow
     protected abstract ListNBT newDoubleList(double... ds);
 
-    @Shadow(aliases = {"func_226277_ct_"})
+    @Shadow
     public abstract double getX();
 
-    @Shadow(aliases = {"func_226280_cy_"})
+    @Shadow
     public abstract double getY();
 
-    @Shadow(aliases = {"func_226281_cx_"})
+    @Shadow
     public abstract double getZ();
 
-    @Shadow public abstract World level();
+    @Shadow
+    public World level;
 
     @Shadow @Nullable public abstract Entity getVehicle();
 
-    @Shadow public abstract Vector3d getLookAngle();
-
     @Shadow public abstract void lookAt(EntityAnchorArgument.Type arg, Vector3d arg2);
 
-    @Shadow public abstract float getXRot();
-
     @Shadow public abstract float getYRot();
-
-    @Shadow
-    protected static Vector3d getInputVector(final Vector3d vec3, final float f, final float g) {
-        return null;
-    }
 
     @Shadow public abstract void setDeltaMovement(Vector3d vec3);
 
     @Shadow public abstract Vector3d getDeltaMovement();
 
-    @WrapOperation(method = "move", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vector3d;horizontalDistance()D"))
+    // 1.16.5: Entity#move uses getHorizontalDistanceSqr(vec3) to update walkDist.
+    @WrapOperation(method = "move", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;getHorizontalDistanceSqr(Lnet/minecraft/util/math/vector/Vector3d;)D"))
     private double sable$fixWalkDistance(final Vector3d vec, final Operation<Double> original) {
         final Quaterniondc orientation = EntitySubLevelUtil.getCustomEntityOrientation((Entity) (Object) this, 1.0f);
         if (orientation == null) return original.call(vec);
@@ -101,27 +94,31 @@ public abstract class EntityMixin {
         ci.cancel();
     }
 
+    @Shadow
+    private static Vector3d getInputVector(final Vector3d vec3, final float f, final float g) {
+        return Vector3d.ZERO;
+    }
+
     @Inject(method = "rideTick", at = @At("TAIL"))
     public void sable$onRidingTick(final CallbackInfo ci) {
         if (this.vehicle == null) return;
 
-        final ActiveSableCompanion helper = Sable.HELPER;
-        final SubLevel vehicleSubLevel = helper.getContaining(this.vehicle);
+        final SubLevelAccess vehicleSubLevel = Sable.HELPER.getContaining(this.vehicle);
         if (vehicleSubLevel == null) return;
-        if (helper.getContaining(((Entity)(Object)this).level, this.position) != vehicleSubLevel) return;
+        if (Sable.HELPER.getContaining(this.level, this.position) != vehicleSubLevel) return;
 
-        final Vector3d pos = EntityRidingSubLevelVehicleHelper.kickRidingEntity((Entity) (Object) this, vehicleSubLevel);
+        final Vector3d pos = EntityRidingSubLevelVehicleHelper.kickRidingEntity((Entity) (Object) this, (SubLevel) vehicleSubLevel);
         this.setPos(pos);
     }
 
-    @Inject(method = "positionRider(Lnet/minecraft/world/entity/Entity;)V", at = @At("TAIL"))
+    @Inject(method = "positionRider(Lnet/minecraft/entity/Entity;)V", at = @At("TAIL"))
     public void sable$onPositionRider(final Entity entity, final CallbackInfo ci) {
         if (!this.hasPassenger(entity)) return;
 
-        final SubLevel subLevel = Sable.HELPER.getContaining(((Entity)(Object)this).level, entity.position());
-        if (subLevel == null) return;
+        final SubLevelAccess subLevelAccess = Sable.HELPER.getContaining(this.level, entity.position());
+        if (!(subLevelAccess instanceof SubLevel)) return;
 
-        final Vector3d pos = EntityRidingSubLevelVehicleHelper.kickRidingEntity(entity, subLevel);
+        final Vector3d pos = EntityRidingSubLevelVehicleHelper.kickRidingEntity(entity, (SubLevel) subLevelAccess);
         entity.setPos(pos);
     }
 
@@ -131,24 +128,25 @@ public abstract class EntityMixin {
             return instance.put(string, tag);
         }
 
-        final SubLevel subLevel = Sable.HELPER.getContaining(this.vehicle);
-        if (subLevel != null) {
+        final SubLevelAccess subLevelAccess = Sable.HELPER.getContaining(this.vehicle);
+        if (subLevelAccess instanceof ServerSubLevel) {
             final INBT newPositionTag = this.newDoubleList(
                     this.getX(),
                     this.getY(),
                     this.getZ()
             );
+            final INBT result = instance.put(string, newPositionTag);
 
-            if ((Object)this instanceof ServerPlayer) {
-                final ServerPlayer serverPlayer = (ServerPlayer) (Object)this;
-                final SubLevelTrackingPointSavedData data = SubLevelTrackingPointSavedData.getOrLoad((ServerWorld) this.level());
-                final UUID loginPointUUID = data.generateTrackingPoint(serverPlayer, (ServerSubLevel) subLevel);
+            if ((Object) this instanceof ServerPlayerEntity) {
+                final ServerPlayerEntity serverPlayer = (ServerPlayerEntity) (Object) this;
+                final SubLevelTrackingPointSavedData data = SubLevelTrackingPointSavedData.getOrLoad((ServerWorld) this.level);
+                final UUID loginPointUUID = data.generateTrackingPoint(serverPlayer, (ServerSubLevel) subLevelAccess);
                 if (loginPointUUID != null) {
                     instance.putUUID("LoginPoint", loginPointUUID);
                 }
             }
 
-            return instance.put(string, newPositionTag);
+            return result;
         }
 
         return instance.put(string, tag);
