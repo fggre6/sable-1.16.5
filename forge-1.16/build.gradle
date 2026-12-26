@@ -504,6 +504,15 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/WalkNodeEvaluatorMixin.java'
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_rendering/**'
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_rotations_and_riding/**'
+            exclude 'dev/ryanhcode/sable/mixin/entity/arrows_hit_blocks/AbstractArrowMixin.java'  // 1.16.5 API/注入点不兼容
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_rotations_and_riding/EntityTypeMixin.java'  // 1.16.5 API/注入点不兼容
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_rotations_and_riding/LivingEntityMixin.java'  // 1.16.5 API/注入点不兼容
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_rotations_and_riding/LocalPlayerMixin.java'  // 1.16.5 API/注入点不兼容
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/CameraMixin.java'  // 1.16.5 API/注入点不兼容
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/PlayerMixin.java'  // 1.16.5 API/注入点不兼容
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/PlayerMixin.java'  // 1.16.5 API/注入点不兼容
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/CameraMixin.java'  // 1.16.5 API/注入点不兼容
+            exclude 'dev/ryanhcode/sable/mixin/entity/arrows_hit_blocks/AbstractArrowMixin.java'  // 1.16.5 API/注入点不兼容
             exclude 'dev/ryanhcode/sable/mixin/entity/entity_rotations_and_riding/ServerEntityMixin.java'  // 1.16.5 无 public ChunkManager.EntityTracker
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/**'  // 已恢复 - 实体子关卡碰撞
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/CameraMixin.java'  // 依赖客户端类
@@ -613,6 +622,12 @@ sourceSets {
             // SableCompanion (has API incompatibilities)
             // exclude 'dev/ryanhcode/sable/ActiveSableCompanion.java'  // 已恢复 - 修复 1.17+ API
             // exclude 'dev/ryanhcode/sable/companion/SableCompanion.java'  // 已恢复 - 实体碰撞系统依赖
+            exclude 'dev/ryanhcode/sable/mixin/entity/arrows_hit_blocks/AbstractArrowMixin.java'
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_rotations_and_riding/EntityTypeMixin.java'
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_rotations_and_riding/LivingEntityMixin.java'
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_rotations_and_riding/LocalPlayerMixin.java'
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/CameraMixin.java'
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/PlayerMixin.java'
         }
         resources {
             srcDir 'src/generated/resources'

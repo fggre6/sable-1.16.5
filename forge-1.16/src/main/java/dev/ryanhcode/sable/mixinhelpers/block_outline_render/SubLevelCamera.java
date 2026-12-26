@@ -93,12 +93,12 @@ public class SubLevelCamera extends ActiveRenderInfo {
 
     @Override
     public float getXRot() {
-        return this.renderCamera != null ? this.renderCamera.getXRot() : (float) (180.0 / Math.PI * -this.rotationYXZ.x);
+        return this.renderCamera != null ? this.renderCamera.getXRot() : (float) (180.0 / Math.PI * -this.rotationYXZ.x());
     }
 
     @Override
     public float getYRot() {
-        return this.renderCamera != null ? this.renderCamera.getYRot() : (float) (180.0 / Math.PI * -this.rotationYXZ.y + 180.0);
+        return this.renderCamera != null ? this.renderCamera.getYRot() : (float) (180.0 / Math.PI * -this.rotationYXZ.y() + 180.0);
     }
 
     @Override
