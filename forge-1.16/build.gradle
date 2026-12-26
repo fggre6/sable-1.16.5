@@ -76,6 +76,7 @@ compileJava {
     // MixinGradle writes the generated refmap as a side effect of annotation processing.
     // Declare it as a task output so Gradle's build cache restores it on cache hits.
     outputs.file("${buildDir}/tmp/compileJava/sable.refmap.json")
+    options.encoding = 'UTF-8'
     options.compilerArgs = ["-Xdiags:verbose", "-Xmaxerrs", "100", "-Xmaxwarns", "100"]
     // Do NOT disable Mixin target validation here: without target metadata the annotation
     // processor omits @Shadow members from the generated refmap, causing runtime failures.
@@ -149,7 +150,7 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/command/SableSpawnCommands.java'  // 已恢复
             // exclude 'dev/ryanhcode/sable/command/SableStorageCommands.java'
             // exclude 'dev/ryanhcode/sable/command/SableAssembleCommands.java'  // Restored
-            exclude 'dev/ryanhcode/sable/command/SableJointCommands.java'
+            // exclude 'dev/ryanhcode/sable/command/SableJointCommands.java'  // 已恢复
             // exclude 'dev/ryanhcode/sable/mixin/command/**'
             // exclude 'dev/ryanhcode/sable/mixin/config/**'
             // exclude 'dev/ryanhcode/sable/api/command/**'
@@ -384,10 +385,10 @@ sourceSets {
 
             // Floating block physics - 逐个恢复，先恢复纯数据类
             // exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingBlockMaterial.java'  // 已恢复 - 纯数据类
-            exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingBlockCluster.java'
-            exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingBlockController.java'
-            exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingBlockData.java'
-            exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingClusterContainer.java'  // 依赖过多，暂排除
+            // exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingBlockCluster.java'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingBlockController.java'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingBlockData.java'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingClusterContainer.java'  // 已恢复
             // block_properties - 逐个恢复，先排除复杂的
             // exclude 'dev/ryanhcode/sable/physics/config/block_properties/PhysicsBlockPropertyTypes.java'  // 已恢复
             // exclude 'dev/ryanhcode/sable/physics/config/block_properties/BlockStateConditionSet.java'  // 已恢复
@@ -418,8 +419,8 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/api/event/SablePrePhysicsTickEvent.java'  // 依赖 SubLevelPhysicsSystem
             // exclude 'dev/ryanhcode/sable/api/event/SablePostPhysicsTickEvent.java'  // 依赖 SubLevelPhysicsSystem
             // exclude 'dev/ryanhcode/sable/api/entity/**'  // 已恢复 - 实体碰撞系统依赖
-            exclude 'dev/ryanhcode/sable/api/particle/**'
-            exclude 'dev/ryanhcode/sable/api/schematic/**'
+            // exclude 'dev/ryanhcode/sable/api/particle/**'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/api/schematic/**'  // 已恢复
             // exclude 'dev/ryanhcode/sable/api/math/**'  // 恢复 - 纯数学类，依赖少
             // exclude 'dev/ryanhcode/sable/api/SubLevelHelper.java'  // 已恢复 - ActiveSableCompanion 依赖
             // exclude 'dev/ryanhcode/sable/api/block/propeller/**'

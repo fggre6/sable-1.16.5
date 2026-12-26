@@ -46,7 +46,7 @@ public class SableCommand {
 
         final LiteralArgumentBuilder<CommandSource> debugBuilder = Commands.literal("debug");
 
-        // SableJointCommands.register(debugBuilder);
+        SableJointCommands.register(debugBuilder);
         // SableConfigCommands.register(debugBuilder);
 
         sableBuilder

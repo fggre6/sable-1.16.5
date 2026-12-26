@@ -1,5 +1,6 @@
 package dev.ryanhcode.sable.api.physics;
 
+import dev.ryanhcode.sable.api.physics.constraint.RotaryConstraintConfiguration;
 import dev.ryanhcode.sable.api.physics.object.box.BoxHandle;
 import dev.ryanhcode.sable.api.physics.object.box.BoxPhysicsObject;
 import dev.ryanhcode.sable.api.physics.object.rope.RopeHandle;
@@ -92,6 +93,14 @@ public interface PhysicsPipeline {
 
     default RopeHandle addRope(final RopePhysicsObject rope) {
         throw new UnsupportedOperationException("This pipeline does not support rope physics objects");
+    }
+
+    /**
+     * 1.16.5 degraded: rotary constraints between sub-levels are not wired into the
+     * Rapier pipeline yet. The command API is restored but acts as a no-op.
+     */
+    default void addConstraint(final ServerSubLevel subLevel1, final ServerSubLevel subLevel2,
+                               final RotaryConstraintConfiguration config) {
     }
 
 }
