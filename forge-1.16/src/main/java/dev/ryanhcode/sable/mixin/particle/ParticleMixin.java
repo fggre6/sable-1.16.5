@@ -14,6 +14,7 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
 import net.minecraft.block.BlockState;
+import net.minecraft.client.particle.DiggingParticle;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.world.ClientWorld;
@@ -108,7 +109,7 @@ public abstract class ParticleMixin implements ParticleExtension {
             this.yd += stupidVanillaVelocity.y;
             this.zd += stupidVanillaVelocity.z;
 
-            this.sable$setTrackingSubLevel(subLevel, particlePosition);
+            this.sable$setTrackingSubLevel(subLevel, JOMLConversion.toMojang(particlePosition));
         }
     }
 
@@ -142,7 +143,7 @@ public abstract class ParticleMixin implements ParticleExtension {
 
                 this.setPos(this.x, this.y, this.z);
 
-                this.sable$setTrackingSubLevel(subLevel, particlePosition);
+                this.sable$setTrackingSubLevel(subLevel, JOMLConversion.toMojang(particlePosition));
             }
 
             this.sable$checkedInitialKick = true;
@@ -153,8 +154,9 @@ public abstract class ParticleMixin implements ParticleExtension {
     public Particle sable$onCrack(final float power) {
         final org.joml.Vector3d particlePosition = new org.joml.Vector3d(this.x, this.y, this.z);
         final SubLevelAccess access = Sable.HELPER.getContaining(this.level, particlePosition);
+        final DiggingParticle diggingParticle = (DiggingParticle) (Object) this;
         if (!(access instanceof ClientSubLevel)) {
-            return this.setPower(power);
+            return diggingParticle.setPower(power);
         }
 
         final ClientSubLevel subLevel = (ClientSubLevel) access;
@@ -165,7 +167,7 @@ public abstract class ParticleMixin implements ParticleExtension {
         this.yd = globalVelocity.y;
         this.zd = globalVelocity.z;
 
-        final Particle result = this.setPower(power);
+        final Particle result = diggingParticle.setPower(power);
 
         final org.joml.Vector3d localVelocity = pose.transformNormalInverse(new org.joml.Vector3d(this.xd, this.yd, this.zd));
 
@@ -293,7 +295,7 @@ public abstract class ParticleMixin implements ParticleExtension {
 
                 if (result != null && result.getType() == RayTraceResult.Type.BLOCK) {
                     final org.joml.Vector3d diff = JOMLConversion.toJOML(result.getLocation(), new org.joml.Vector3d())
-                            .subtract(pushedPosition.x(), pushedPosition.y(), pushedPosition.z());
+                            .sub(pushedPosition.x(), pushedPosition.y(), pushedPosition.z());
                     movement.set(diff.x, diff.y, diff.z);
                 }
             }
@@ -302,7 +304,8 @@ public abstract class ParticleMixin implements ParticleExtension {
 
             //#region run cube collision to push us away from the block
             if (shouldCollide) {
-                final org.joml.Vector3d collisionBoxCenter = pose.transformPositionInverse(bounds.getCenter().add(movement.x, movement.y, movement.z));
+                final org.joml.Vector3d collisionBoxCenter = pose.transformPositionInverse(
+                        JOMLConversion.toJOML(bounds.getCenter()).add(movement.x, movement.y, movement.z));
                 final double radius = Math.max(bounds.getXsize(), Math.max(bounds.getYsize(), bounds.getZsize())) / 2.0;
                 final BoundingBox3d collisionBounds = new BoundingBox3d();
                 collisionBounds.set(collisionBoxCenter.x - radius, collisionBoxCenter.y - radius, collisionBoxCenter.z - radius,

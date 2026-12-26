@@ -139,14 +139,14 @@ public abstract class EntityRendererMixin {
         if (trackingSubLevel != null) {
             final float pt = MathHelper.clamp(Minecraft.getInstance().getDeltaFrameTime(), 0.0F, 1.0F);
             final org.joml.Vector3d positionInterpolated = Sable.HELPER.getEyePositionInterpolated(entity, pt)
-                    .subtract(0.0, entity.getEyeHeight(), 0.0);
+                    .sub(0.0, entity.getEyeHeight(), 0.0);
 
             AxisAlignedBB aABB = entity.getBoundingBoxForCulling().inflate(0.5);
             if (aABB.hasNaN() || aABB.getSize() == 0.0) {
                 aABB = new AxisAlignedBB(entity.getX() - 2.0, entity.getY() - 2.0, entity.getZ() - 2.0, entity.getX() + 2.0, entity.getY() + 2.0, entity.getZ() + 2.0);
             }
 
-            final Vector3d offset = JOMLConversion.toMojang(positionInterpolated.subtract(entity.getX(), entity.getY(), entity.getZ()));
+            final Vector3d offset = JOMLConversion.toMojang(positionInterpolated.sub(entity.getX(), entity.getY(), entity.getZ()));
             aABB = aABB.move(offset);
 
             cir.setReturnValue(frustum.isVisible(aABB));
