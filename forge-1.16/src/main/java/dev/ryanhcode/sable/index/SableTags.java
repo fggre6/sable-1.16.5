@@ -36,6 +36,25 @@ public class SableTags {
             Sable.sablePath("silent_assembly_removal").toString()
     );
 
+    // Block tags referenced by data-driven physics_block_properties definitions.
+    // These must be bound during mod init (before datapack reload) so that they are
+    // present in the tag collection when the reload listener resolves them.
+    public static final ITag.INamedTag<Block> END_STONES = BlockTags.bind(Sable.sablePath("end_stones").toString());
+    public static final ITag.INamedTag<Block> FRAGILE = BlockTags.bind(Sable.sablePath("fragile").toString());
+    public static final ITag.INamedTag<Block> FRICTIVE = BlockTags.bind(Sable.sablePath("frictive").toString());
+    public static final ITag.INamedTag<Block> HALF_VOLUME = BlockTags.bind(Sable.sablePath("half_volume").toString());
+    public static final ITag.INamedTag<Block> HEAVY = BlockTags.bind(Sable.sablePath("heavy").toString());
+    public static final ITag.INamedTag<Block> LIGHT = BlockTags.bind(Sable.sablePath("light").toString());
+    public static final ITag.INamedTag<Block> NORMAL = BlockTags.bind(Sable.sablePath("normal").toString());
+    public static final ITag.INamedTag<Block> NORMAL_SLABS = BlockTags.bind(Sable.sablePath("normal_slabs").toString());
+    public static final ITag.INamedTag<Block> DIODE = BlockTags.bind(Sable.sablePath("diode").toString());
+    public static final ITag.INamedTag<Block> PISTONS = BlockTags.bind(Sable.sablePath("pistons").toString());
+    public static final ITag.INamedTag<Block> QUARTER_VOLUME = BlockTags.bind(Sable.sablePath("quarter_volume").toString());
+    public static final ITag.INamedTag<Block> SLIPPERY = BlockTags.bind(Sable.sablePath("slippery").toString());
+    public static final ITag.INamedTag<Block> SUPER_HEAVY = BlockTags.bind(Sable.sablePath("super_heavy").toString());
+    public static final ITag.INamedTag<Block> SUPER_LIGHT = BlockTags.bind(Sable.sablePath("super_light").toString());
+    public static final ITag.INamedTag<Block> WEIGHTLESS = BlockTags.bind(Sable.sablePath("weightless").toString());
+
     public static void register() {
         // no-op
     }

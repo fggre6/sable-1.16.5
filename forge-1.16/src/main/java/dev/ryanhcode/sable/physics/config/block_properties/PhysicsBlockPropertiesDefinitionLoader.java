@@ -63,7 +63,11 @@ public class PhysicsBlockPropertiesDefinitionLoader extends JsonReloadListener {
         final ObjectArrayList<Block> blocks = new ObjectArrayList<>(16);
 
         if (definition.tag()) {
-            final ITag<Block> tag = BlockTags.bind(definition.selector().toString());
+            // Do not call BlockTags.bind(...) during a datapack reload: in 1.16.5 tags
+            // are collected before reload listeners run, so late-bound tags throw
+            // "used before it was bound". SableTags binds all our tags during mod init,
+            // and getTagOrEmpty safely resolves them (or skips unknown tags).
+            final ITag<Block> tag = BlockTags.getAllTags().getTagOrEmpty(definition.selector());
             blocks.addAll(tag.getValues());
         } else {
             if (ForgeRegistries.BLOCKS.containsKey(definition.selector())) {
