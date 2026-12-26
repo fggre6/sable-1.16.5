@@ -77,7 +77,8 @@ compileJava {
     // Declare it as a task output so Gradle's build cache restores it on cache hits.
     outputs.file("${buildDir}/tmp/compileJava/sable.refmap.json")
     options.compilerArgs = ["-Xdiags:verbose", "-Xmaxerrs", "100", "-Xmaxwarns", "100"]
-    options.compilerArgs += ["-Amixin.env.disableTargetValidation=true"]
+    // Do NOT disable Mixin target validation here: without target metadata the annotation
+    // processor omits @Shadow members from the generated refmap, causing runtime failures.
     // MixinGradle 0.7 automatically configures refmap generation via the mixin block below
     // Do NOT manually set -Aoutrefmap/-Amixin.env.remapRefMap/-Amixin.env.refMapRemappingFile
     // as they conflict with MixinGradle's auto-configuration (see warning during compile).
