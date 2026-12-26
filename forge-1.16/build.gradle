@@ -73,6 +73,9 @@ minecraft {
 }
 
 compileJava {
+    // MixinGradle writes the generated refmap as a side effect of annotation processing.
+    // Declare it as a task output so Gradle's build cache restores it on cache hits.
+    outputs.file("${buildDir}/tmp/compileJava/sable.refmap.json")
     options.compilerArgs = ["-Xdiags:verbose", "-Xmaxerrs", "100", "-Xmaxwarns", "100"]
     options.compilerArgs += ["-Amixin.env.disableTargetValidation=true"]
     // MixinGradle 0.7 automatically configures refmap generation via the mixin block below
