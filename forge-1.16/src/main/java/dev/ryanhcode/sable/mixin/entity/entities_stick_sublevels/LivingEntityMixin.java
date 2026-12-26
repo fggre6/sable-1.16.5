@@ -29,11 +29,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class LivingEntityMixin extends Entity implements LivingEntityStickExtension {
 
 
-    @Shadow
+    @Shadow(aliases = {"field_70716_bi"})
     protected int lerpSteps;
-    @Shadow
+    @Shadow(aliases = {"field_184626_bk"})
     protected double lerpYRot;
-    @Shadow
+    @Shadow(aliases = {"field_70709_bj"})
     protected double lerpXRot;
 
     @Shadow protected abstract void updateWalkAnimation(float f);

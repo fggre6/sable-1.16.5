@@ -18,21 +18,21 @@ import org.spongepowered.asm.mixin.Shadow;
 public class ServerboundMovePlayerPacketMixin implements ServerboundMovePlayerPacketExtension {
 
     @Mutable
-    @Shadow
+    @Shadow(aliases = {"field_149479_a"})
     @Final
     protected double x;
 
     @Mutable
-    @Shadow
+    @Shadow(aliases = {"field_149477_b"})
     @Final
     protected double y;
 
     @Mutable
-    @Shadow
+    @Shadow(aliases = {"field_149478_c"})
     @Final
     protected double z;
 
-    @Shadow
+    @Shadow(aliases = {"field_149480_h"})
     @Final
     protected boolean hasPos;
 

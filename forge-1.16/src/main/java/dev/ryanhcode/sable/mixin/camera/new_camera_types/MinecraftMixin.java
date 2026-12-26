@@ -48,7 +48,7 @@ public class MinecraftMixin implements SableMinecraftTimerProvider {
     @Nullable
     public ClientPlayerEntity player;
 
-    @Shadow @Final public GameRenderer gameRenderer;
+    @Shadow(aliases = {"field_71460_t"}) @Final public GameRenderer gameRenderer;
 
     @Shadow @Final private Timer timer;
 

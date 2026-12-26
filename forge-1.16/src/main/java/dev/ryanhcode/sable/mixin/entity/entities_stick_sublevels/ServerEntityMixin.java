@@ -30,7 +30,7 @@ import java.util.function.Consumer;
 @Mixin(TrackedEntity.class)
 public class ServerEntityMixin {
 
-    @Shadow
+    @Shadow(aliases = {"field_219461_c"})
     @Final
     private Entity entity;
 

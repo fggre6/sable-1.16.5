@@ -24,10 +24,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Entity.class)
 public abstract class EntityMixin implements EntityStickExtension {
 
-    @Shadow
+    @Shadow(aliases = {"func_70107_b"})
     public abstract void setPos(double x, double y, double z);
 
-    @Shadow
+    @Shadow(aliases = {"func_174828_a"})
     public abstract void moveTo(double d, double e, double f);
 
     @Unique

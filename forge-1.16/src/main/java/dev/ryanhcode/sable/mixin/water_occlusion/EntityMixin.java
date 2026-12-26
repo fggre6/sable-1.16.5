@@ -24,12 +24,12 @@ public abstract class EntityMixin {
     @Shadow(aliases = {"func_213303_ch"})
     public abstract Vector3d position();
 
-    @Shadow
+    @Shadow(aliases = {"func_174813_aQ"})
     public abstract AxisAlignedBB getBoundingBox();
 
     @Shadow(aliases = {"func_226277_ct_"}) public abstract double getX();
 
-    @Shadow public abstract double getEyeY();
+    @Shadow(aliases = {"func_226280_cw_"}) public abstract double getEyeY();
 
     @Shadow(aliases = {"func_226281_cx_"}) public abstract double getZ();
 

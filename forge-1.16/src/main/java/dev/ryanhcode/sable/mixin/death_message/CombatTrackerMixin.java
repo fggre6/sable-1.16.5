@@ -17,11 +17,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(CombatTracker.class)
 public abstract class CombatTrackerMixin {
 
-    @Shadow
+    @Shadow(aliases = {"field_94554_b"})
     @Final
     private LivingEntity mob;
 
-    @Shadow
+    @Shadow(aliases = {"func_94544_f"})
     protected abstract CombatEntry getMostSignificantFall();
 
     @Inject(method = "getDeathMessage", at = @At("HEAD"), cancellable = true)
@@ -53,6 +53,6 @@ public abstract class CombatTrackerMixin {
         }
     }
 
-    @Shadow
+    @Shadow(aliases = {"func_94548_b"})
     protected abstract String getFallLocation(final CombatEntry entry);
 }

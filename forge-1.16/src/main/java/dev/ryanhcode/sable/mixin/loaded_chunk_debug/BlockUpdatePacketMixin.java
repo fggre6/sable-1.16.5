@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(SChangeBlockPacket.class)
 public class BlockUpdatePacketMixin {
 
-    @Shadow
+    @Shadow(aliases = {"field_179828_a"})
     private BlockPos pos;
 
     @Inject(at = @At("HEAD"), method = "handle(Lnet/minecraft/client/network/play/IClientPlayNetHandler;)V")

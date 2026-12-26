@@ -19,10 +19,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ActiveRenderInfo.class)
 public class CameraMixin implements CameraWaterOcclusionExtension {
 
-    @Shadow
+    @Shadow(aliases = {"field_216792_d"})
     private Vector3d position;
 
-    @Shadow
+    @Shadow(aliases = {"field_216790_b"})
     private IBlockReader level;
 
     @Unique

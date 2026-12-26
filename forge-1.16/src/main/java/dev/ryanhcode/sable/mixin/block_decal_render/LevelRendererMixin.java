@@ -38,7 +38,7 @@ public abstract class LevelRendererMixin {
     // Storage quaternion to avoid repeated allocation
     private final @Unique Quaternion sable$orientationStorage = new Quaternion(0.0F, 0.0F, 0.0F, 1.0F);
 
-    @Shadow
+    @Shadow(aliases = {"field_72769_h"})
     @Nullable
     private ClientWorld level;
 

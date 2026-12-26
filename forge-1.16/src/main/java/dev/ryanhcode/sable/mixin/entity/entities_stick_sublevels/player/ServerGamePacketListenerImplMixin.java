@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ServerPlayNetHandler.class)
 public class ServerGamePacketListenerImplMixin {
 
-    @Shadow
+    @Shadow(aliases = {"field_147369_b"})
     public ServerPlayerEntity player;
 
     @Inject(method = "handleMovePlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/PacketThreadUtil;ensureRunningOnSameThread(Lnet/minecraft/network/IPacket;Lnet/minecraft/network/INetHandler;Lnet/minecraft/world/server/ServerWorld;)V", shift = At.Shift.AFTER))
