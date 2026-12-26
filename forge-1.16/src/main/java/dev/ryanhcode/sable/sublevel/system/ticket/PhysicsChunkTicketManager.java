@@ -13,6 +13,7 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.plot.LevelPlot;
 import dev.ryanhcode.sable.sublevel.storage.holding.SubLevelHoldingChunkMap;
+import dev.ryanhcode.sable.mixin.plot.serialization.ChunkMapExtension;
 import dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -422,14 +423,16 @@ public class PhysicsChunkTicketManager {
      */
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public static boolean isChunkLoadedEnough(final ServerWorld level, final int x, final int z) {
-        final ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
+        final ServerSubLevelContainer container = (ServerSubLevelContainer) SubLevelContainer.getContainer(level);
 
         if (container != null && container.inBounds(x, z)) {
             return true;
         }
 
-        final TicketManager ticketManager = level.getChunkSource().chunkMap.getDistanceManager();
-        final ChunkHolder holder = ticketManager.getChunk(ChunkPos.asLong(x, z));
+        final ChunkManager chunkManager = level.getChunkSource().chunkMap;
+        final ChunkHolder holder = chunkManager instanceof ChunkMapExtension
+                ? ((ChunkMapExtension) chunkManager).sable$getVisibleChunk(ChunkPos.asLong(x, z))
+                : null;
         return holder != null && holder.getFullStatus() != null && holder.getFullStatus().isOrAfter(ChunkHolder.LocationType.ENTITY_TICKING);
     }
 }
