@@ -145,7 +145,10 @@ jobs:
           fi
           SERVER_PID=$!
           for i in $(seq 1 90); do
-            if grep -q "Done (" server-smoke.log; then break; fi
+            if grep -q "Done (" server-smoke.log; then
+              echo "::notice::SMOKE_SERVER_STARTED_OK"
+              break
+            fi
             if ! kill -0 "$SERVER_PID" 2>/dev/null; then break; fi
             sleep 1
           done
@@ -155,6 +158,9 @@ jobs:
           grep -E "Done \(|ERROR|Mixin apply|Exception|Caused by|SABLE" server-smoke.log | head -160 || true
           grep -E "Exception|Caused by|Mixin apply|MixinTransformerError|MixinInitialisationError|at dev\.ryanhcode\.sable" server-smoke.log | grep -vE "^\s+at (java|sun|net\.minecraft|cpw|org\.spongepowered|com\.mojang|Sable)" | head -25 | while IFS= read -r line; do
             echo "::error::SMOKE ${line//$'\r'/}" | cut -c1-900
+          done || true
+          grep -A12 -E "Exception stopping the server|Encountered an unexpected exception" server-smoke.log | head -30 | while IFS= read -r line; do
+            echo "::error::SMOKE_STACK ${line//$'\r'/}" | cut -c1-900
           done || true
           if grep -q "Done (" server-smoke.log; then
             echo "### SERVER_STARTED_OK" >> "$GITHUB_STEP_SUMMARY"
