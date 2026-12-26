@@ -106,7 +106,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: sable-forge-1.16.5-${{ github.sha }}
-          path: smoke-server/mods
+          path: downloaded
 
       - name: Install Forge 1.16.5 dedicated server
         shell: bash
@@ -115,6 +115,9 @@ jobs:
           curl -L -sS -o forge-installer.jar "https://maven.minecraftforge.net/net/minecraftforge/forge/1.16.5-36.2.42/forge-1.16.5-36.2.42-installer.jar"
           java -jar forge-installer.jar --installServer
           printf 'eula=true\n' > eula.txt
+          mkdir -p mods
+          cp ../downloaded/sable-2.0.3.jar mods/sable-2.0.3.jar
+          ls -lh mods/
 
       - name: Boot dedicated server briefly
         shell: bash
@@ -128,7 +131,7 @@ jobs:
           fi
           echo "---- key lines ----"
           grep -E "Done \(|ERROR|Mixin apply|Exception|Caused by|SABLE" server-smoke.log | head -160 || true
-          grep -E "ERROR|Mixin apply|Exception|Caused by|SABLE|Crash|Failed" server-smoke.log | head -30 | while IFS= read -r line; do
+          grep -E "Mixin apply|MixinTransformerError|MixinInitialisationError|Caused by|Crash report|Failed to|NoClassDef|NoSuchMethod|ClassNotFound|FATAL|ERROR|SABLE|Exception in thread" server-smoke.log | grep -vE "^\s+at |\tat " | head -35 | while IFS= read -r line; do
             echo "::error::SMOKE ${line//$'\r'/}" | cut -c1-900
           done || true
           if grep -q "Done (" server-smoke.log; then
