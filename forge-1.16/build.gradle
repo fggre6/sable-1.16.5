@@ -503,7 +503,7 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/PathfindingContextMixin.java'
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/WalkNodeEvaluatorMixin.java'
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_rendering/**'
-            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_rotations_and_riding/**'
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_rotations_and_riding/**'  // 1.16.5 setPos(Vector3d) 等 API 不兼容
             exclude 'dev/ryanhcode/sable/mixin/entity/arrows_hit_blocks/AbstractArrowMixin.java'  // 1.16.5 API/注入点不兼容
             exclude 'dev/ryanhcode/sable/mixin/entity/entity_rotations_and_riding/EntityTypeMixin.java'  // 1.16.5 API/注入点不兼容
             exclude 'dev/ryanhcode/sable/mixin/entity/entity_rotations_and_riding/LivingEntityMixin.java'  // 1.16.5 API/注入点不兼容
