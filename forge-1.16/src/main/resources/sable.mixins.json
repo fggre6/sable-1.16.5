@@ -192,8 +192,7 @@
     "entity.entity_pathfinding.PathfindingContextMixin",
     "entity.entity_unloading.PersistentEntitySectionManagerMixin",
     "interaction_distance.PlayerMixin",
-    "plot.lighting.BlockAndTintGetterMixin",
-    "plot.serialization.LevelChunkTicksMixin"
+    "plot.lighting.BlockAndTintGetterMixin"
   ],
   "injectors": {
     "defaultRequire": 1
