@@ -72,7 +72,7 @@ public class LevelRendererMixin {
         }
 
         // Tracking sub-levels
-        final SubLevel trackingSubLevel = Sable.HELPER.getTrackingSubLevel(entity);
+        final SubLevel trackingSubLevel = (SubLevel) Sable.HELPER.getTrackingSubLevel(entity);
 
         if (trackingSubLevel instanceof ClientSubLevel && !entity.isPassenger()) {
             final ClientSubLevel clientSubLevel = (ClientSubLevel) trackingSubLevel;

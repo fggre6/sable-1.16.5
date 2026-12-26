@@ -58,8 +58,8 @@ public abstract class EntityRendererMixin {
         final Iterable<SubLevel> all = Sable.HELPER.getAllIntersecting(instance, new BoundingBox3d(blockPos));
 
         int baseBrightness = original == -1 ? instance.getBrightness(lightLayer, blockPos) : LightTexture.sky(original);
-        final BlockPos.MutableBlockPos localPosition = new BlockPos.MutableBlockPos();
-        final BlockPos.MutableBlockPos heightmapPos = new BlockPos.MutableBlockPos();
+        final BlockPos.Mutable localPosition = new BlockPos.Mutable();
+        final BlockPos.Mutable heightmapPos = new BlockPos.Mutable();
         final org.joml.Vector3d tempProbePosition = new org.joml.Vector3d();
 
         for (final SubLevel subLevel : all) {
@@ -105,7 +105,7 @@ public abstract class EntityRendererMixin {
         final Iterable<SubLevel> all = Sable.HELPER.getAllIntersecting(instance, new BoundingBox3d(blockPos).expand(2.0));
 
         int l = original == -1 ? instance.getBrightness(lightLayer, blockPos) : LightTexture.block(original);
-        final BlockPos.MutableBlockPos probeBlockPos = new BlockPos.MutableBlockPos();
+        final BlockPos.Mutable probeBlockPos = new BlockPos.Mutable();
         final org.joml.Vector3d tempProbePosition = new org.joml.Vector3d();
 
         for (final SubLevel subLevel : all) {
@@ -134,7 +134,7 @@ public abstract class EntityRendererMixin {
         }
 
         // on fast moving sub-levels
-        final SubLevel trackingSubLevel = Sable.HELPER.getTrackingSubLevel(entity);
+        final SubLevel trackingSubLevel = (SubLevel) Sable.HELPER.getTrackingSubLevel(entity);
 
         if (trackingSubLevel != null) {
             final float pt = MathHelper.clamp(Minecraft.getInstance().getDeltaFrameTime(), 0.0F, 1.0F);
