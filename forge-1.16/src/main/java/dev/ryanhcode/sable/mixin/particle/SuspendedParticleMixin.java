@@ -4,12 +4,12 @@ import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.companion.ClientSubLevelAccess;
 import dev.ryanhcode.sable.mixinterface.particle.ParticleSubLevelKickable;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
+import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.SuspendedTownParticle;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.math.BlockPos;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -22,19 +22,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * SuspendedTownParticle.move logic is preserved.
  */
 @Mixin(SuspendedTownParticle.class)
-public abstract class SuspendedParticleMixin implements ParticleSubLevelKickable {
+public abstract class SuspendedParticleMixin extends Particle implements ParticleSubLevelKickable {
 
-    @Shadow(aliases = {"field_187126_f"})
-    protected double x;
-
-    @Shadow(aliases = {"field_187127_g"})
-    protected double y;
-
-    @Shadow(aliases = {"field_187128_h"})
-    protected double z;
-
-    @Shadow(aliases = {"func_187112_i"})
-    public abstract void remove();
+    protected SuspendedParticleMixin(final ClientWorld level, final double x, final double y, final double z) {
+        super(level, x, y, z);
+    }
 
     @Inject(method = "move", at = @At("TAIL"))
     private void sable$removeIfOccludedBySubLevelWater(final double d, final double e, final double f, final CallbackInfo ci) {

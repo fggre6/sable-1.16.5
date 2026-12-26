@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(ClientWorld.class)
 public class ClientLevelMixin {
 
-    @Redirect(method = "playLocalSound", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/math/vector/Vector3d;distanceToSqr(DDD)D"))
+    @Redirect(method = "playLocalSound(DDDLnet/minecraft/util/SoundEvent;Lnet/minecraft/util/SoundCategory;FFZ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/math/vector/Vector3d;distanceToSqr(DDD)D"))
     private double sable$playSound(final Vector3d instance, final double x, final double y, final double z) {
         return Sable.HELPER.distanceSquaredWithSubLevels(Minecraft.getInstance().level, instance, x, y, z);
     }

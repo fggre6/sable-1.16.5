@@ -27,8 +27,9 @@ public class LevelRendererMixin {
         }
     }
 
-    @Inject(method = "renderChunkLayer", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/RenderType;setupRenderState()V", shift = At.Shift.AFTER))
+    // Sodium's @Overwrite of renderChunkLayer removes RenderType.setupRenderState(),
+    // so anchor to TAIL (always present) and make optional to stay compatible.
+    @Inject(method = "renderChunkLayer", at = @At("TAIL"), require = 0)
     private void sable$onRenderSectionLayer(final RenderType renderType, final MatrixStack matrixStack,
                                             final double x, final double y, final double z, final CallbackInfo ci) {
         if (renderType == RenderType.translucent()) {
