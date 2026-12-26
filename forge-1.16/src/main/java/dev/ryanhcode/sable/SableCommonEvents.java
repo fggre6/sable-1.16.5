@@ -1,7 +1,11 @@
 package dev.ryanhcode.sable;
 
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.plot.LevelPlot;
+import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
 import net.minecraft.block.BlockState;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.server.ServerWorld;
 
@@ -10,9 +14,41 @@ import net.minecraft.world.server.ServerWorld;
  */
 public class SableCommonEvents {
     /**
-     * Handles a change in blockstate in a chunk at chunk-relative position x, y, z.
+     * Handles a change in blockstate in a chunk at global position x, y, z.
      * Only called server-side.
+     * <p>
+     * 1.16.5: keeps the plot's chunk/local bounding boxes in sync with block placement so
+     * {@link dev.ryanhcode.sable.sublevel.SubLevel#updateBoundingBox()} produces real bounds
+     * instead of {@link dev.ryanhcode.sable.companion.math.BoundingBox3i#EMPTY}, which would
+     * otherwise yield an extreme Y range and cause the sub-level to be removed on the first tick.
      */
     public static void handleBlockChange(final ServerWorld level, final Chunk chunk, final int x, final int y, final int z, final BlockState oldState, final BlockState newState) {
+        if (oldState == newState) {
+            return;
+        }
+
+        final SubLevelContainer container = SubLevelContainer.getContainer(level);
+        if (container == null) {
+            return;
+        }
+
+        final ChunkPos chunkPos = chunk.getPos();
+        final LevelPlot plot = container.getPlot(chunkPos);
+        if (plot == null) {
+            return;
+        }
+
+        final PlotChunkHolder plotChunk = plot.getChunkHolder(plot.toLocal(chunkPos));
+        if (plotChunk == null) {
+            return;
+        }
+
+        final int localX = x & 15;
+        final int localZ = z & 15;
+        final BlockPos blockPos = new BlockPos(x, y, z);
+
+        plotChunk.handleBlockChange(localX, y, localZ, oldState, newState);
+        plot.updateBoundingBox();
+        plot.expandIfNecessary(blockPos);
     }
 }

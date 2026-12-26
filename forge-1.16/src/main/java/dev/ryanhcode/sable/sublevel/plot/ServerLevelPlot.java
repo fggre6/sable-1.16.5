@@ -333,7 +333,8 @@ public class ServerLevelPlot extends LevelPlot {
         }
 
         final net.minecraft.world.biome.Biome biomeValue = net.minecraftforge.registries.ForgeRegistries.BIOMES.getValue(this.biome.location());
-        final net.minecraft.world.biome.Biome[] biomeArray = new net.minecraft.world.biome.Biome[16 * 16 * 16];
+        // 1.16.5 BiomeContainer uses BIOMES_SIZE (= 1024), not 16x16x16 (= 4096).
+        final net.minecraft.world.biome.Biome[] biomeArray = new net.minecraft.world.biome.Biome[BiomeContainer.BIOMES_SIZE];
         for (int i = 0; i < biomeArray.length; ++i) {
             biomeArray[i] = biomeValue;
         }
