@@ -1,4 +1,4 @@
-package dev.ryanhcode.sable.mixin.clip_overwrite;
+package dev.ryanhcode.sable.mixinhelpers.clip_overwrite;
 
 import dev.ryanhcode.sable.mixinterface.clip_overwrite.ClipContextExtension;
 import net.minecraft.block.BlockState;

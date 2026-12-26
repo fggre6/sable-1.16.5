@@ -1,27 +1,14 @@
 package dev.ryanhcode.sable.mixin.entity.entities_stick_sublevels.effects;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.llamalad7.mixinextras.sugar.Local;
-import dev.ryanhcode.sable.Sable;
-import net.minecraft.util.math.BlockPos;
 import net.minecraft.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
 
+/**
+ * 1.16.5 degraded: LivingEntity#checkFallDamage(double, boolean, BlockState, BlockPos)
+ * already takes the landing BlockPos as a parameter and uses it directly for fall
+ * particles (no LivingEntity#blockPosition() invocation to wrap as in 1.21).
+ * Keeping the class as an empty @Mixin so the registration remains valid.
+ */
 @Mixin(LivingEntity.class)
 public class LivingEntityMixin {
-
-    /**
-     * Make the fall particles work on when falling on sub-level blocks. I don't like that we don't keep track of
-     * supporting blocks for sub-levels, but I can change that later.
-     */
-    @WrapOperation(method = "checkFallDamage", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;blockPosition()Lnet/minecraft/util/math/BlockPos;"))
-    private BlockPos sable$fallDamageParticlesPosition(final LivingEntity instance, final Operation<BlockPos> original, @Local(argsOnly = true) final BlockPos blockPos) {
-        if (Sable.HELPER.getContaining(instance.level, blockPos) != null) {
-            return blockPos;
-        }
-
-        return original.call(instance);
-    }
 }
