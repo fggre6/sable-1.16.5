@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin({MobEntity.class, FleeSunGoal.class, GroundPathNavigator.class})
 public class SubLevelsBlockSkyMixin {
-    @WrapOperation(method = "*", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/World;canSeeSky(Lnet/minecraft/core/BlockPos;)Z"))
+    @WrapOperation(method = "*", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/World;canSeeSky(Lnet/minecraft/util/math/BlockPos;)Z"))
     private boolean sable$subLevelsBlockSky(final World instance, final BlockPos pos, final Operation<Boolean> original) {
         final boolean canSeeOriginal = original.call(instance, pos);
 

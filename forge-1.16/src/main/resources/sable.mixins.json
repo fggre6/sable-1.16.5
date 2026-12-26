@@ -56,7 +56,8 @@
     "sublevel_sounds.ClientLevelMixin",
     "sublevel_sounds.SoundEngineMixin",
     "config.OptionsScreenMixin",
-    "entity.entity_swimming.CameraMixin"
+    "entity.entity_swimming.CameraMixin",
+    "entity.entity_leashing.EntityRendererMixin"
   ],
   "mixins": [
     "block_properties.BlockStateMixin",
@@ -144,7 +145,10 @@
     "udp.ConnectionMixin",
     "udp.MinecraftServerMixin",
     "udp.PlayerListMixin",
-    "udp.ServerConnectionListenerMixin"
+    "udp.ServerConnectionListenerMixin",
+    "entity.entity_tracking.TrackedEntityMixin",
+    "entity.sublevels_block_sky.SubLevelsBlockSkyMixin",
+    "portal.NetherPortalBlockMixin"
   ],
   "injectors": {
     "defaultRequire": 1

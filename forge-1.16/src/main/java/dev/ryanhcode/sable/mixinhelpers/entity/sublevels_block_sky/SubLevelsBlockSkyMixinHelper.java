@@ -3,9 +3,9 @@ package dev.ryanhcode.sable.mixinhelpers.entity.sublevels_block_sky;
 import dev.ryanhcode.sable.mixinterface.clip_overwrite.ClipContextExtension;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceContext;
-import net.minecraft.world.World;
 import net.minecraft.util.math.RayTraceResult;
-import net.minecraft.util.math.vector.Vector3d;import net.minecraft.util.math.shapes.ISelectionContext;
+import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.world.World;
 import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
@@ -18,9 +18,9 @@ public class SubLevelsBlockSkyMixinHelper {
         final RayTraceContext context = new RayTraceContext(
                 start,
                 new Vector3d(start.x, level.getMaxBuildHeight(), start.z),
-                RayTraceContext.Block.COLLIDER,
-                RayTraceContext.Fluid.ANY,
-                CollisionContext.empty()
+                RayTraceContext.BlockMode.COLLIDER,
+                RayTraceContext.FluidMode.ANY,
+                null
         );
 
         ((ClipContextExtension) context).sable$setIgnoreMainLevel(true);

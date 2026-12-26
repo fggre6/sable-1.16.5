@@ -298,7 +298,7 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/mixinhelpers/entity/**'  // 已恢复 - 实体粘性系统依赖
             // 以下子目录仅被已排除的 mixin 代码引用，暂时排除
             // exclude 'dev/ryanhcode/sable/mixinhelpers/entity/entity_rendering/shadows/**'  // 仅被 entity_rendering (已排除) 引用
-            exclude 'dev/ryanhcode/sable/mixinhelpers/entity/sublevels_block_sky/**'  // 仅被 sublevels_block_sky (已排除) 引用
+            // exclude 'dev/ryanhcode/sable/mixinhelpers/entity/sublevels_block_sky/**'  // 仅被 sublevels_block_sky (已排除) 引用
             exclude 'dev/ryanhcode/sable/mixinhelpers/entity/entity_riding_sub_level_vehicle/**'  // 仅被 entity_rotations_and_riding (已排除) 引用
             // exclude 'dev/ryanhcode/sable/mixinhelpers/entity/entity_collision/**'  // 已恢复 - 实体碰撞上下文优化
             // exclude 'dev/ryanhcode/sable/mixinhelpers/camera/**'
@@ -496,7 +496,7 @@ sourceSets {
             exclude 'dev/ryanhcode/sable/mixin/entity/entity_kicking/BlockMixin.java'  // 依赖 SubLevelHelper
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_kicking/ServerLevelMixin.java'  // 恢复 - 服务端实体踢出
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_leashing/**'  // 已恢复 LeashableMixin
-            exclude 'dev/ryanhcode/sable/mixin/entity/entity_leashing/EntityRendererMixin.java'  // 客户端，使用 @Local sugar
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_leashing/EntityRendererMixin.java'  // 客户端，使用 @Local sugar
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/FlyNodeEvaluatorMixin.java'
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/GroundPathNavigationMixin.java'
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/PathNavigationMixin.java'
@@ -513,13 +513,13 @@ sourceSets {
             exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/PlayerMixin.java'  // 依赖过多
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/AbstractMinecartMixin.java'  // 已恢复 - 修复类名
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_swimming/**'
-            exclude 'dev/ryanhcode/sable/mixin/entity/entity_tracking/**'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_tracking/**'
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_unloading/**'  // 恢复 - 空 mixin（1.16.5 无 PersistentEntitySectionManager）
             // exclude 'dev/ryanhcode/sable/mixin/entity/falling_block/**'  // 已恢复 - 下落方块实体
             // exclude 'dev/ryanhcode/sable/mixin/entity/parrot/**'  // 恢复 - 鹦鹉实体
             // exclude 'dev/ryanhcode/sable/mixin/entity/projectile/**'  // 已恢复 - 弹射物系统
             // exclude 'dev/ryanhcode/sable/mixin/entity/server_entities_tick/**'  // 尝试恢复 - 空 mixin
-            exclude 'dev/ryanhcode/sable/mixin/entity/sublevels_block_sky/**'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/sublevels_block_sky/**'
             // exclude 'dev/ryanhcode/sable/mixin/entity/tamed_teleport/**'  // 1.16.5 兼容性问题，暂时排除
             // exclude 'dev/ryanhcode/sable/mixin/entity/teleport_players/**'  // 恢复 - 玩家传送
             // exclude 'dev/ryanhcode/sable/mixin/entity/tnt_jumps/**'  // 已恢复
@@ -555,7 +555,7 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/mixin/plot/container/ServerLevelMixin.java'  // restored - server container
             // exclude 'dev/ryanhcode/sable/mixin/plot/container/ClientLevelMixin.java'  // 已恢复 - 客户端容器
             // exclude 'dev/ryanhcode/sable/mixin/portal/EntityMixin.java'  // 空 mixin，尝试恢复
-            exclude 'dev/ryanhcode/sable/mixin/portal/NetherPortalBlockMixin.java'  // 依赖复杂，暂时排除
+            // exclude 'dev/ryanhcode/sable/mixin/portal/NetherPortalBlockMixin.java'  // 依赖复杂，暂时排除
             // exclude 'dev/ryanhcode/sable/mixin/prevent_freezing/**'  // 已恢复 - ActiveSableCompanion 已就绪
             // exclude 'dev/ryanhcode/sable/mixin/prevent_overgrowth/**'
             // exclude 'dev/ryanhcode/sable/mixin/punching/**'  // 已恢复 punching mixins
