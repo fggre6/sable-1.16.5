@@ -5,9 +5,11 @@ import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
 import dev.ryanhcode.sable.companion.math.BoundingBox3i;
 import dev.ryanhcode.sable.sublevel.storage.HoldingSubLevel;
 import dev.ryanhcode.sable.sublevel.storage.serialization.SubLevelData;
-import dev.ryanhcode.sable.sublevel.system.ticket.PhysicsChunkTicketManager;
+import dev.ryanhcode.sable.mixin.plot.serialization.ChunkMapExtension;
 import it.unimi.dsi.fastutil.objects.*;
 import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.world.server.ChunkHolder;
+import net.minecraft.world.server.ChunkManager;
 import net.minecraft.world.server.ServerWorld;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.ChunkPos;
@@ -149,13 +151,22 @@ public class SubLevelHoldingChunk {
         xLoop:
         for (int x = chunkBounds.minX(); x <= chunkBounds.maxX(); x++) {
             for (int z = chunkBounds.minZ(); z <= chunkBounds.maxZ(); z++) {
-                if (!PhysicsChunkTicketManager.isChunkLoadedEnough(level, x, z)) {
+                if (!isChunkLoadedEnough(level, x, z)) {
                     allChunksLoaded = false;
                     break xLoop;
                 }
             }
         }
         return allChunksLoaded;
+    }
+
+    private static boolean isChunkLoadedEnough(final ServerWorld level, final int x, final int z) {
+        final ChunkManager chunkManager = level.getChunkSource().chunkMap;
+        final ChunkHolder holder = chunkManager instanceof ChunkMapExtension
+                ? ((ChunkMapExtension) chunkManager).sable$getVisibleChunk(ChunkPos.asLong(x, z))
+                : null;
+        return holder != null && holder.getFullStatus() != null
+                && holder.getFullStatus().isOrAfter(ChunkHolder.LocationType.ENTITY_TICKING);
     }
 
     public static SubLevelHoldingChunk from(final ChunkPos pos, final CompoundNBT tag) {

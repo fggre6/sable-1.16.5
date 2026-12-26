@@ -159,7 +159,10 @@ public class SableStorageCommands {
                 .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, fileId)));
         source.sendSuccess(posComponent, false);
 
-        final Vector3d size = data.bounds().size();
+        final Vector3d size = new Vector3d(
+                data.bounds().maxX() - data.bounds().minX(),
+                data.bounds().maxY() - data.bounds().minY(),
+                data.bounds().maxZ() - data.bounds().minZ());
         source.sendSuccess(new TranslationTextComponent("commands.sable.info.world_bounds", size.x, size.y, size.z), false);
     }
 }
