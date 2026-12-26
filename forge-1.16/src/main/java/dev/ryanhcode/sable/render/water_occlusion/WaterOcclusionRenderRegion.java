@@ -1,9 +1,9 @@
 package dev.ryanhcode.sable.render.water_occlusion;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.ryanhcode.sable.render.region.SimpleCulledRenderRegion;
 import dev.ryanhcode.sable.render.region.SimpleCulledRenderRegionBuilder;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.renderer.vertex.VertexFormat;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.Collection;
@@ -20,6 +20,6 @@ public class WaterOcclusionRenderRegion extends SimpleCulledRenderRegion {
 
     @Override
     public VertexFormat getVertexFormat() {
-        return DefaultVertexFormat.POSITION;
+        return DefaultVertexFormats.POSITION;
     }
 }

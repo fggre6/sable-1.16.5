@@ -1,8 +1,5 @@
 package dev.ryanhcode.sable.render.water_occlusion;
 
-import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.platform.Window;
-import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.ryanhcode.sable.render.region.SimpleCulledRenderRegion;
 import dev.ryanhcode.sable.sublevel.water_occlusion.WaterOcclusionContainer;
@@ -10,13 +7,16 @@ import foundry.veil.api.client.render.framebuffer.AdvancedFbo;
 import foundry.veil.api.client.render.shader.program.ShaderProgram;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.MainWindow;
+import net.minecraft.client.shader.Framebuffer;
+import net.minecraft.client.shader.ShaderInstance;
+import net.minecraft.client.shader.ShaderUniform;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.vector.Matrix4f;
+import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.world.World;
-import net.minecraft.util.math.vector.Vector3d;import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
 
 import java.util.Collection;
 import java.util.Set;
@@ -25,10 +25,17 @@ import static org.lwjgl.opengl.GL11C.*;
 import static org.lwjgl.opengl.GL32C.GL_DEPTH_CLAMP;
 
 /**
- * Manages water occlusion rendering for sub-levels
+ * Manages water occlusion rendering for sub-levels.
+ *
+ * 1.16.5 notes: the GLSL preprocessor / shader injection pipeline from Veil is
+ * unavailable, so {@link #isEnabled()} defaults to false. The region and
+ * framebuffer management code is retained and adapted to 1.16.5 APIs so it can
+ * be enabled once a shader injection path exists.
  */
 @ApiStatus.Internal
 public class WaterOcclusionRenderer {
+    public static final WaterOcclusionRenderer INSTANCE = new WaterOcclusionRenderer();
+
     private final Set<SimpleCulledRenderRegion> regions = new ObjectOpenHashSet<>();
     private AdvancedFbo closeBuffer;
     private AdvancedFbo farBuffer;
@@ -63,7 +70,7 @@ public class WaterOcclusionRenderer {
 
     private void updateFramebuffers(final boolean needed) {
         final Minecraft minecraft = Minecraft.getInstance();
-        final RenderTarget renderTarget = minecraft.getMainRenderTarget();
+        final Framebuffer renderTarget = minecraft.getMainRenderTarget();
 
         if (!needed && this.closeBuffer != null) {
             this.closeBuffer.free();
@@ -72,14 +79,17 @@ public class WaterOcclusionRenderer {
             this.farBuffer = null;
         }
 
-        if (needed && (this.closeBuffer == null || renderTarget.width != this.closeBuffer.getWidth() || renderTarget.height != this.farBuffer.getHeight())) {
+        if (needed && (this.closeBuffer == null || renderTarget.width != this.closeBuffer.getWidth()
+                || renderTarget.height != this.farBuffer.getHeight())) {
             if (this.closeBuffer != null) {
                 this.closeBuffer.free();
                 this.farBuffer.free();
             }
 
-            this.closeBuffer = AdvancedFbo.withSize(renderTarget.width, renderTarget.height).addColorTextureBuffer().setDepthTextureBuffer().build(true);
-            this.farBuffer = AdvancedFbo.withSize(renderTarget.width, renderTarget.height).addColorTextureBuffer().setDepthTextureBuffer().build(true);
+            this.closeBuffer = AdvancedFbo.withSize(renderTarget.width, renderTarget.height)
+                    .addColorTextureBuffer().setDepthTextureBuffer().build(true);
+            this.farBuffer = AdvancedFbo.withSize(renderTarget.width, renderTarget.height)
+                    .addColorTextureBuffer().setDepthTextureBuffer().build(true);
         }
     }
 
@@ -89,7 +99,7 @@ public class WaterOcclusionRenderer {
         }
 
         final WaterOcclusionContainer<?> container = WaterOcclusionContainer.getContainer(this.level);
-        final boolean needed = !this.regions.isEmpty() || container == null;
+        final boolean needed = !this.regions.isEmpty() && container != null;
 
         this.updateFramebuffers(needed);
 
@@ -98,6 +108,7 @@ public class WaterOcclusionRenderer {
         }
 
         final Vector3d cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        final org.joml.Matrix4f jomlModelView = toJoml(modelView);
 
         this.closeBuffer.bind(true);
 
@@ -106,15 +117,16 @@ public class WaterOcclusionRenderer {
 
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(true);
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
-        RenderSystem.setShader(GameRenderer::getPositionShader);
+        RenderSystem.color4f(1.0f, 1.0f, 1.0f, 1.0f);
+        // 1.16.5: no RenderSystem.setShader(); use the fixed-function pipeline
+        glUseProgram(0);
 
         glEnable(GL_DEPTH_CLAMP);
         this.closeBuffer.clear(0.0F, 0.0F, 0.0F, 0.0F, cameraOccluded ? 0.0F : 1.0F, this.closeBuffer.getClearMask());
         glCullFace(GL_BACK);
 
         for (final SimpleCulledRenderRegion region : this.regions) {
-            region.render(modelView, projMat);
+            region.render(jomlModelView, null);
         }
         AdvancedFbo.unbind();
 
@@ -123,7 +135,7 @@ public class WaterOcclusionRenderer {
         glCullFace(GL_FRONT);
 
         for (final SimpleCulledRenderRegion region : this.regions) {
-            region.render(modelView, projMat);
+            region.render(jomlModelView, null);
         }
         AdvancedFbo.unbind();
 
@@ -134,11 +146,12 @@ public class WaterOcclusionRenderer {
     }
 
     public void setupTranslucentShader(final ShaderInstance shader) {
-        if (!isEnabled()) {
+        if (!isEnabled() || shader == null) {
             return;
         }
 
-        final Uniform uniform = shader.getUniform(SableWaterOcclusionPreProcessor.ENABLE_UNIFORM);
+        // 1.16.5: net.minecraft.client.shader.ShaderInstance provides getUniform / setSampler
+        final ShaderUniform uniform = shader.getUniform(SableWaterOcclusionPreProcessor.ENABLE_UNIFORM);
 
         if (this.closeBuffer == null) {
             if (uniform != null) {
@@ -147,8 +160,8 @@ public class WaterOcclusionRenderer {
             return;
         }
 
-        final Window window = Minecraft.getInstance().getWindow();
-        final Uniform screenSize = shader.getUniform("ScreenSize");
+        final MainWindow window = Minecraft.getInstance().getWindow();
+        final ShaderUniform screenSize = shader.getUniform(SableWaterOcclusionPreProcessor.SCREEN_SIZE_UNIFORM);
         if (screenSize != null) {
             screenSize.set((float) window.getWidth(), (float) window.getHeight());
         }
@@ -156,8 +169,10 @@ public class WaterOcclusionRenderer {
             uniform.set(1.0F);
         }
 
-        shader.setSampler(SableWaterOcclusionPreProcessor.CLOSE_SAMPLER_NAME, this.closeBuffer.getDepthTextureAttachment());
-        shader.setSampler(SableWaterOcclusionPreProcessor.FAR_SAMPLER_NAME, this.farBuffer.getDepthTextureAttachment());
+        shader.setSampler(SableWaterOcclusionPreProcessor.CLOSE_SAMPLER_NAME,
+                () -> this.closeBuffer.getDepthTextureAttachment());
+        shader.setSampler(SableWaterOcclusionPreProcessor.FAR_SAMPLER_NAME,
+                () -> this.farBuffer.getDepthTextureAttachment());
     }
 
     public void update() {
@@ -171,4 +186,12 @@ public class WaterOcclusionRenderer {
         }
     }
 
+    private static org.joml.Matrix4f toJoml(final Matrix4f mc) {
+        final org.joml.Matrix4f result = new org.joml.Matrix4f();
+        result.m00(mc.m00); result.m01(mc.m01); result.m02(mc.m02); result.m03(mc.m03);
+        result.m10(mc.m10); result.m11(mc.m11); result.m12(mc.m12); result.m13(mc.m13);
+        result.m20(mc.m20); result.m21(mc.m21); result.m22(mc.m22); result.m23(mc.m23);
+        result.m30(mc.m30); result.m31(mc.m31); result.m32(mc.m32); result.m33(mc.m33);
+        return result;
+    }
 }

@@ -194,7 +194,7 @@ sourceSets {
 
             // Advanced rendering - 部分恢复 (保留排除 fancy/water_occlusion/sky_light_shadow)
             exclude 'dev/ryanhcode/sable/render/sky_light_shadow/**'
-            exclude 'dev/ryanhcode/sable/render/water_occlusion/**'
+            // exclude 'dev/ryanhcode/sable/render/water_occlusion/**'
             exclude 'dev/ryanhcode/sable/render/dynamic_shade/**'
             exclude 'dev/ryanhcode/sable/render/dynamic_biome/**'
             exclude 'dev/ryanhcode/sable/render/camera/shouldersurfing/**'
@@ -209,12 +209,12 @@ sourceSets {
             // mixin/sublevel_render - 部分恢复 (保留排除 fancy/block_entity_render/water_occlusion)
             exclude 'dev/ryanhcode/sable/mixin/sublevel_render/fancy/**'
             exclude 'dev/ryanhcode/sable/mixin/sublevel_render/block_entity_render/**'
-            exclude 'dev/ryanhcode/sable/mixin/sublevel_render/impl/vanilla/water_occlusion/**'
+            // exclude 'dev/ryanhcode/sable/mixin/sublevel_render/impl/vanilla/water_occlusion/**'
 
             // Water occlusion - 依赖渲染系统，暂时跳过
-            exclude 'dev/ryanhcode/sable/mixin/water_occlusion/**'
-            exclude 'dev/ryanhcode/sable/mixinterface/water_occlusion/**'
-            exclude 'dev/ryanhcode/sable/sublevel/water_occlusion/**'
+            // exclude 'dev/ryanhcode/sable/mixin/water_occlusion/**'
+            // exclude 'dev/ryanhcode/sable/mixinterface/water_occlusion/**'
+            // exclude 'dev/ryanhcode/sable/sublevel/water_occlusion/**'
 
             // Loaded chunk debug - 逐步恢复
             // exclude 'dev/ryanhcode/sable/mixin/loaded_chunk_debug/LevelChunkMixin.java'  // 尝试恢复 - 服务端简单
@@ -579,7 +579,7 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/mixin/udp/**'
             // exclude 'dev/ryanhcode/sable/mixin/voxel_shape_iteration/**'  // 已恢复
             // exclude 'dev/ryanhcode/sable/mixin/voxel_shape_iteration/VoxelShapeMixin.java'  // 已恢复
-            exclude 'dev/ryanhcode/sable/mixin/water_occlusion/**'
+            // exclude 'dev/ryanhcode/sable/mixin/water_occlusion/**'
             // exclude 'dev/ryanhcode/sable/mixin/world_border/**'
 
             // API sublevel - Phase 1: keep base interfaces, exclude complex ones

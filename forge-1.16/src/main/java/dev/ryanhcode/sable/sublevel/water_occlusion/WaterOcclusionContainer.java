@@ -1,16 +1,16 @@
 package dev.ryanhcode.sable.sublevel.water_occlusion;
 
-import dev.ryanhcode.sable.ActiveSableCompanion;
 import dev.ryanhcode.sable.Sable;
+import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.mixinterface.water_occlusion.WaterOcclusionContainerHolder;
-import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.util.BoundedBitVolume3i;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
-import net.minecraft.util.math.vector.Vector3d;import org.jetbrains.annotations.Nullable;
+import net.minecraft.util.math.vector.Vector3d;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;
 
@@ -52,21 +52,7 @@ public abstract class WaterOcclusionContainer<T extends WaterOcclusionRegion> {
      * @return if the location is in any regions of water occlusion
      */
     public boolean isOccluded(final Vector3d location) {
-        ActiveSableCompanion helper = Sable.HELPER;
-        for (final T region : this.regions) {
-            final BoundedBitVolume3i bitSet = region.getVolume();
-            final SubLevel subLevel = helper.getContaining(this.level, bitSet.getMinBlockPos());
-
-            final Vector3d localLocation = subLevel != null ?
-                    subLevel.logicalPose().transformPositionInverse(location)
-                    : location;
-
-            if (bitSet.getOccupied(MathHelper.floor(localLocation.x), MathHelper.floor(localLocation.y), MathHelper.floor(localLocation.z))) {
-                return true;
-            }
-        }
-
-        return false;
+        return this.getOccludingRegion(location) != null;
     }
 
     /**
@@ -77,13 +63,14 @@ public abstract class WaterOcclusionContainer<T extends WaterOcclusionRegion> {
      */
     @Nullable
     public T getOccludingRegion(final Vector3d location) {
-        ActiveSableCompanion helper = Sable.HELPER;
         for (final T region : this.regions) {
             final BoundedBitVolume3i bitSet = region.getVolume();
-            final SubLevel subLevel = helper.getContaining(this.level, bitSet.getMinBlockPos());
+            final SubLevelAccess subLevel = Sable.HELPER.getContaining(this.level, bitSet.getMinBlockPos());
 
+            // 1.16.5: Pose3dc.transformPositionInverse takes/returns JOML Vector3d, not MC Vector3d
             final Vector3d localLocation = subLevel != null ?
-                    subLevel.logicalPose().transformPositionInverse(location)
+                    WaterOcclusionContainer.toMcVector(subLevel.logicalPose()
+                            .transformPositionInverse(new org.joml.Vector3d(location.x, location.y, location.z)))
                     : location;
 
             if (bitSet.getOccupied(MathHelper.floor(localLocation.x), MathHelper.floor(localLocation.y), MathHelper.floor(localLocation.z))) {
@@ -92,6 +79,10 @@ public abstract class WaterOcclusionContainer<T extends WaterOcclusionRegion> {
         }
 
         return null;
+    }
+
+    private static Vector3d toMcVector(final org.joml.Vector3d vec) {
+        return new Vector3d(vec.x, vec.y, vec.z);
     }
 
     public void markDirty(final BlockPos pos) {

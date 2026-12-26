@@ -57,7 +57,12 @@
     "sublevel_sounds.SoundEngineMixin",
     "config.OptionsScreenMixin",
     "entity.entity_swimming.CameraMixin",
-    "entity.entity_leashing.EntityRendererMixin"
+    "entity.entity_leashing.EntityRendererMixin",
+    "water_occlusion.CameraMixin",
+    "water_occlusion.ClientLevelMixin",
+    "water_occlusion.FogRendererMixin",
+    "water_occlusion.GameRendererMixin",
+    "sublevel_render.impl.vanilla.water_occlusion.LevelRendererMixin"
   ],
   "mixins": [
     "block_properties.BlockStateMixin",
@@ -148,7 +153,10 @@
     "udp.ServerConnectionListenerMixin",
     "entity.entity_tracking.TrackedEntityMixin",
     "entity.sublevels_block_sky.SubLevelsBlockSkyMixin",
-    "portal.NetherPortalBlockMixin"
+    "portal.NetherPortalBlockMixin",
+    "water_occlusion.EntityMixin",
+    "water_occlusion.ServerLevelMixin",
+    "water_occlusion.WaterFluidMixin"
   ],
   "injectors": {
     "defaultRequire": 1
