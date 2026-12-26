@@ -25,7 +25,10 @@ public class ClientLevelMixin implements LevelPoseProviderExtension {
     @Unique
     private Function<SubLevel, Pose3dc> sable$currentPoseSupplier() {
         final int size = this.sable$poseSupplierStack.size();
-        return size > 0 ? this.sable$poseSupplierStack.get(size - 1) : SubLevel::logicalPose;
+        if (size > 0) {
+            return this.sable$poseSupplierStack.get(size - 1);
+        }
+        return subLevel -> subLevel.logicalPose();
     }
 
     @Override

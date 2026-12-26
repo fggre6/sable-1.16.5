@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.Overwrite;
  * (1.21's {@code CompassItemPropertyFunction#getAngleFromEntityToPos(Entity, BlockPos)}
  * divides by 2*PI because the caller expects turns instead of radians.)
  */
-@Mixin("net.minecraft.item.ItemModelsProperties$2")
+@Mixin(targets = "net.minecraft.item.ItemModelsProperties$2")
 public abstract class CompassItemPropertyFunctionMixin {
 
     /**

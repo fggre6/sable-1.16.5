@@ -437,7 +437,7 @@ public class SableSpawnCommands {
         for (int x = 0; x < sideLength; x++) {
             for (int z = 0; z < sideLength; z++) {
                 for (int y = 0; y < sideLength; y++) {
-                    positions[x * sideLength * sideLength + z * sideLength + y] = new org.joml.Vector3d(x, y, z).scale(2.1).add(playerPos);
+                    positions[x * sideLength * sideLength + z * sideLength + y] = new org.joml.Vector3d(x, y, z).mul(2.1).add(playerPos);
                 }
             }
         }

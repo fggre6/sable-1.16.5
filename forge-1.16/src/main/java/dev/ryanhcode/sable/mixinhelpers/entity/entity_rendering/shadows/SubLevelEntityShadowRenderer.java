@@ -38,7 +38,7 @@ public class SubLevelEntityShadowRenderer {
     private static final Vector3d LOCAL_POS = new Vector3d();
     private static final Vector3d ENTITY_LOCAL_POS = new Vector3d();
     private static final BoundingBox3d BOUNDS = new BoundingBox3d();
-    private static final BlockPos.MutableBlockPos TEMP = new BlockPos.MutableBlockPos();
+    private static final BlockPos.Mutable TEMP = new BlockPos.Mutable();
 
     private static final Vector3d[] CORNERS = new Vector3d[]{
             new Vector3d(),

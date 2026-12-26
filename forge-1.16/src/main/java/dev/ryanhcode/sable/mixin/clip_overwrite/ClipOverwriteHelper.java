@@ -26,7 +26,7 @@ public final class ClipOverwriteHelper {
      * Exact copy of vanilla 1.16.5 {@code IBlockReader#clip} (lambda$clip$0 / lambda$clip$1).
      */
     public static @NotNull BlockRayTraceResult originalClip(final IBlockReader level, final RayTraceContext clipContext) {
-        return IBlockReader.<BlockRayTraceResult>traverseBlocks(clipContext.getFrom(), clipContext.getTo(), clipContext, (context, blockPos) -> {
+        return IBlockReader.<BlockRayTraceResult>traverseBlocks(clipContext, (context, blockPos) -> {
             final BlockState blockState = level.getBlockState(blockPos);
             final FluidState fluidState = level.getFluidState(blockPos);
             final Vector3d from = context.getFrom();
@@ -35,8 +35,8 @@ public final class ClipOverwriteHelper {
             final BlockRayTraceResult blockResult = level.clipWithInteractionOverride(from, to, blockPos, blockShape, blockState);
             final VoxelShape fluidShape = context.getFluidShape(fluidState, level, blockPos);
             final BlockRayTraceResult fluidResult = fluidShape.clip(from, to, blockPos);
-            final double blockDistance = blockResult == null ? Double.MAX_VALUE : context.getFrom().distanceToSqr(blockResult.getLocation());
-            final double fluidDistance = fluidResult == null ? Double.MAX_VALUE : context.getFrom().distanceToSqr(fluidResult.getLocation());
+            final double blockDistance = blockResult == null ? Double.MAX_VALUE : from.distanceToSqr(blockResult.getLocation());
+            final double fluidDistance = fluidResult == null ? Double.MAX_VALUE : from.distanceToSqr(fluidResult.getLocation());
             return blockDistance <= fluidDistance ? blockResult : fluidResult;
         }, context -> {
             final Vector3d diff = context.getFrom().subtract(context.getTo());

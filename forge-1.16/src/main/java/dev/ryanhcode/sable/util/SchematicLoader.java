@@ -52,10 +52,10 @@ public class SchematicLoader {
         return CompletableFuture.supplyAsync(() -> {
             final IResourceManager resourceManager = server.getDataPackRegistries().getResourceManager();
             final Set<ResourceLocation> schematics = new HashSet<>();
-            resourceManager.listResources("schematics", path -> path.getPath().endsWith(".nbt"))
+            resourceManager.listResources("schematics", path -> path.endsWith(".nbt"))
                     .forEach(schematics::add);
             return schematics;
-        }, server.getBackgroundTaskExecutor());
+        }, net.minecraft.util.Util.backgroundExecutor());
     }
 
 }

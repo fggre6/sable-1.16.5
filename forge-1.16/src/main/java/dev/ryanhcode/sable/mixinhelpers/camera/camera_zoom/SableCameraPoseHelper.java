@@ -69,7 +69,7 @@ public final class SableCameraPoseHelper {
     public static boolean pushRenderPoseSupplier(@Nullable final Object level, final float partialTick) {
         final LevelPoseProviderExtension extension = poseExtension(level);
         if (extension == null) return false;
-        extension.sable$pushPoseSupplier((subLevel) -> renderPose(subLevel, partialTick, true));
+        extension.sable$pushPoseSupplier((final SubLevel subLevel) -> renderPose((SubLevelAccess) subLevel, partialTick, true));
         return true;
     }
 

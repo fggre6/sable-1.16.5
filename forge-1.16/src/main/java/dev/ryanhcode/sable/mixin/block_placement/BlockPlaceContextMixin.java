@@ -96,7 +96,7 @@ public abstract class BlockPlaceContextMixin extends ItemUseContext {
 
     @Unique
     private boolean sable$intersectBlocks(final CallbackInfoReturnable<Boolean> cir, @Nullable final SubLevel otherSubLevel, final BoundingBox3dc placedBoxBoundingBox, final LevelReusedVectors sink, final Vector3d placedBoxPosition, final Quaterniond placedBoxOrientation) {
-        final BoundingBox3d localBase = placedBoxBoundingBox.expand(0.8660254038 - 0.5, new BoundingBox3d());
+        final BoundingBox3d localBase = new BoundingBox3d(placedBoxBoundingBox).expand(0.8660254038 - 0.5, new BoundingBox3d());
 
         if (otherSubLevel != null) {
             localBase.transformInverse(otherSubLevel.logicalPose(), localBase);
