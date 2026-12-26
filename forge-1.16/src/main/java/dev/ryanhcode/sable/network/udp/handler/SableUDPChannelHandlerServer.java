@@ -5,15 +5,15 @@ import dev.ryanhcode.sable.mixinterface.udp.ServerConnectionListenerExtension;
 import dev.ryanhcode.sable.network.udp.AddressedSableUDPPacket;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
+import net.minecraft.network.NetworkSystem;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerConnectionListener;
 
 public class SableUDPChannelHandlerServer extends SimpleChannelInboundHandler<AddressedSableUDPPacket> {
 
     private final MinecraftServer server;
-    private final ServerConnectionListener serverConnectionListener;
+    private final NetworkSystem serverConnectionListener;
 
-    public SableUDPChannelHandlerServer(final MinecraftServer server, final ServerConnectionListener serverConnectionListener) {
+    public SableUDPChannelHandlerServer(final MinecraftServer server, final NetworkSystem serverConnectionListener) {
         super(AddressedSableUDPPacket.class);
         this.server = server;
         this.serverConnectionListener = serverConnectionListener;

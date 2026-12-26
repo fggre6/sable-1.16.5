@@ -3,7 +3,8 @@ package dev.ryanhcode.sable.network.packets.udp;
 import dev.ryanhcode.sable.network.udp.SableUDPPacket;
 import dev.ryanhcode.sable.network.udp.SableUDPPacketType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.text.ITextComponent;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.text.StringTextComponent;
 import dev.ryanhcode.sable.network.StreamCodec;
 import net.minecraft.world.World;
 
@@ -25,6 +26,8 @@ public class SableUDPEchoPacket implements SableUDPPacket  {
 
     @Override
     public void handleClient(final World level) {
-        Minecraft.getInstance().player.sendSystemMessage(ITextComponent.literal("Received UDP Test Ping: " + this.text));
+        if (Minecraft.getInstance().player != null) {
+            Minecraft.getInstance().player.displayClientMessage(new StringTextComponent("Received UDP Test Ping: " + this.text), false);
+        }
     }
 }

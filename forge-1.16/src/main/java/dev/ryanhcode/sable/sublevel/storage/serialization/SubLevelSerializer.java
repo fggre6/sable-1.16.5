@@ -16,15 +16,17 @@ import dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem;
 import dev.ryanhcode.sable.util.SableNBTUtils;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.nbt.INBT;
 import net.minecraft.nbt.ListNBT;
-import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.NBTUtil;
 import net.minecraft.world.server.ServerWorld;
+import net.minecraftforge.common.util.Constants;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -44,16 +46,18 @@ public class SubLevelSerializer {
         final ListNBT dependencyTags = new ListNBT();
 
         for (final UUID dependency : dependencies) {
-            dependencyTags.add(NbtUtils.createUUID(dependency));
+            dependencyTags.add(NBTUtil.createUUID(dependency));
         }
 
         final Pose3d serializedPose = new Pose3d(subLevel.logicalPose());
         final Vector3dc selfCenterOfMass = subLevel.getSelfMassTracker().getCenterOfMass();
-        serializedPose.position().set(subLevel.logicalPose().transformPosition(new Vector3d(selfCenterOfMass)));
-        serializedPose.rotationPoint().set(selfCenterOfMass);
+        if (selfCenterOfMass != null) {
+            serializedPose.position().set(subLevel.logicalPose().transformPosition(new Vector3d(selfCenterOfMass)));
+            serializedPose.rotationPoint().set(selfCenterOfMass);
+        }
 
         tag.putUUID("uuid", subLevel.getUniqueId());
-        tag.put("plot", plot.save());
+        tag.put("plot", PlotSerializer.save(plot));
         tag.put("pose", SableNBTUtils.writePose3d(serializedPose));
         tag.put("world_bounds", SableNBTUtils.writeBoundingBox(subLevel.boundingBox()));
 
@@ -97,14 +101,15 @@ public class SubLevelSerializer {
     public static SubLevelData fromData(final CompoundNBT tag) {
         final UUID uuid = tag.getUUID("uuid");
 
-        List<UUID> dependencies = List.of();
+        List<UUID> dependencies = Collections.emptyList();
         if (tag.contains("loading_dependencies")) {
-            final ListNBT dependencyUUIDS = tag.getList("loading_dependencies", Tag.TAG_INT_ARRAY);
+            final ListNBT dependencyUUIDS = tag.getList("loading_dependencies", Constants.NBT.TAG_INT_ARRAY);
 
             dependencies = new ObjectArrayList<>();
 
-            for (final Tag dependencyUUIDTag : dependencyUUIDS) {
-                final UUID dependencyUUID = NbtUtils.loadUUID(dependencyUUIDTag);
+            for (int i = 0; i < dependencyUUIDS.size(); i++) {
+                final INBT dependencyUUIDTag = dependencyUUIDS.get(i);
+                final UUID dependencyUUID = NBTUtil.loadUUID(dependencyUUIDTag);
 
                 dependencies.add(dependencyUUID);
             }
@@ -150,7 +155,11 @@ public class SubLevelSerializer {
             return null;
         }
 
-        final ServerSubLevelContainer plotContainer = SubLevelContainer.getContainer(level);
+        final ServerSubLevelContainer plotContainer = (ServerSubLevelContainer) SubLevelContainer.getContainer(level);
+        if (plotContainer == null) {
+            Sable.LOGGER.error("Failed to load sub-level, no sub-level container for level {}", level);
+            return null;
+        }
 
         final ServerSubLevel subLevel;
         try {
@@ -161,7 +170,7 @@ public class SubLevelSerializer {
         }
 
         final ServerLevelPlot plot = subLevel.getPlot();
-        plot.load(plotTag);
+        PlotSerializer.load(plot, plotTag);
 
         if (plot.getBoundingBox() == BoundingBox3i.EMPTY || plot.getBoundingBox().volume() <= 0) {
             Sable.LOGGER.error("Failed to load sub-level, invalid plot bounds: {}", plot.getBoundingBox() == BoundingBox3i.EMPTY ? "EMPTY" : plot.getBoundingBox());

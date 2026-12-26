@@ -6,16 +6,17 @@ import dev.ryanhcode.sable.SableConfig;
 import dev.ryanhcode.sable.mixinterface.udp.ServerConnectionListenerExtension;
 import dev.ryanhcode.sable.network.packets.tcp.ClientboundSableUDPActivationPacket;
 import dev.ryanhcode.sable.network.packets.udp.SableUDPClientboundKeepAlivePacket;
+import dev.ryanhcode.sable.network.tcp.SableTCPPackets;
 import dev.ryanhcode.sable.util.SableDistUtil;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelFuture;
 import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.local.LocalAddress;
-import net.minecraft.network.NetworkManager;
-import net.minecraft.network.common.ClientboundCustomPayloadPacket;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.network.NetworkManager;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.server.MinecraftServer;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -32,7 +33,7 @@ public class SableUDPServer {
     private static final int MISSED_PINGS_ALLOWED = 10;
 
     private final Channel channel;
-    private final Map<Connection, SableUDPAuthenticationState> udpAuthStates;
+    private final Map<NetworkManager, SableUDPAuthenticationState> udpAuthStates;
     private final MinecraftServer server;
     private int pingIndex = 0;
 
@@ -48,7 +49,14 @@ public class SableUDPServer {
     @ApiStatus.Internal
     @Nullable
     public static SableUDPServer getServer(final MinecraftServer server) {
-        return (((ServerConnectionListenerExtension) server.getConnection())).sable$getServer();
+        if (server == null) {
+            return null;
+        }
+        final Object connection = server.getConnection();
+        if (!(connection instanceof ServerConnectionListenerExtension)) {
+            return null;
+        }
+        return ((ServerConnectionListenerExtension) connection).sable$getServer();
     }
 
     /*@Override
@@ -72,12 +80,12 @@ public class SableUDPServer {
             return false;
         }
 
-        if (player.connection.getRemoteAddress() instanceof LocalAddress) {
+        if (player.connection.connection.getRemoteAddress() instanceof LocalAddress) {
             if (player.server.isSingleplayer() && player.server.isSingleplayerOwner(player.getGameProfile()))
                 return true;
         }
 
-        final Connection connection = player.connection.connection;
+        final NetworkManager connection = player.connection.connection;
         final SableUDPAuthenticationState authState = this.udpAuthStates.get(connection);
         return authState != null && authState.getState() == SableUDPAuthenticationState.State.AUTHENTICATED;
     }
@@ -94,7 +102,7 @@ public class SableUDPServer {
         if (this.channel.eventLoop().inEventLoop())
             throw new IllegalStateException("Cannot send packet from event loop");
 
-        final Connection connection = player.connection.connection;
+        final NetworkManager connection = player.connection.connection;
 
         if (connection.getRemoteAddress() instanceof LocalAddress) {
             // We can't turn a local address into an InetSocketAddress, because there's no net communication
@@ -133,7 +141,7 @@ public class SableUDPServer {
      * @param packet the packet to send
      */
     private void sendUDPPacketLocal(final SableUDPPacket packet) {
-        final PacketBuffer buffer = new PacketBuffer(Unpooled.buffer(), this.server.registryAccess());
+        final PacketBuffer buffer = new PacketBuffer(Unpooled.buffer());
         packet.getType().write(buffer, packet);
         final SableUDPPacket decodedPacket = packet.getType().create(buffer);
         SableClient.NETWORK_EVENT_LOOP.tell(() -> decodedPacket.handleClient(SableDistUtil.getClientLevel()));
@@ -146,7 +154,7 @@ public class SableUDPServer {
      */
     @ApiStatus.Internal
     public void beginAuthentication(final ServerPlayerEntity player) {
-        if (player.connection.getRemoteAddress() instanceof LocalAddress) {
+        if (player.connection.connection.getRemoteAddress() instanceof LocalAddress) {
             // No point in sending a UDP activation packet to a local player - local communication will be used anyway
             // instead of the UDP channel
             return;
@@ -160,7 +168,8 @@ public class SableUDPServer {
 
         // Send the token to the client
         if (SableConfig.ATTEMPT_UDP_NETWORKING.get()) {
-            player.connection.send(new ClientboundCustomPayloadPacket(new ClientboundSableUDPActivationPacket(token)));
+            // 1.16.5: no ClientboundCustomPayloadPacket(payload) wrapper; send via the Sable TCP channel
+            SableTCPPackets.MANAGER.sendToPlayer(player, new ClientboundSableUDPActivationPacket(token));
         }
     }
 
@@ -172,7 +181,7 @@ public class SableUDPServer {
      */
     @ApiStatus.Internal
     public void receiveAuthenticationPacket(final UUID uuid, final InetSocketAddress inetSocketAddress) {
-        for (final Map.Entry<Connection, SableUDPAuthenticationState> entry : this.udpAuthStates.entrySet()) {
+        for (final Map.Entry<NetworkManager, SableUDPAuthenticationState> entry : this.udpAuthStates.entrySet()) {
             final SableUDPAuthenticationState state = entry.getValue();
 
             if (state.isExpectedToken(uuid)) {
@@ -188,11 +197,11 @@ public class SableUDPServer {
      * Sends keep-alive packets to all authenticated & connected clients
      */
     public void sendPings() {
-        final Iterator<Map.Entry<Connection, SableUDPAuthenticationState>> iter = this.udpAuthStates.entrySet().iterator();
+        final Iterator<Map.Entry<NetworkManager, SableUDPAuthenticationState>> iter = this.udpAuthStates.entrySet().iterator();
 
         while (iter.hasNext()) {
-            final Map.Entry<Connection, SableUDPAuthenticationState> entry = iter.next();
-            final Connection connection = entry.getKey();
+            final Map.Entry<NetworkManager, SableUDPAuthenticationState> entry = iter.next();
+            final NetworkManager connection = entry.getKey();
             final SableUDPAuthenticationState state = entry.getValue();
 
             if (!connection.isConnected()) {

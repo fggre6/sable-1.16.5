@@ -9,11 +9,11 @@ import dev.ryanhcode.sable.api.sublevel.ticket.SubLevelTicketInfo;
 import dev.ryanhcode.sable.companion.math.Pose3d;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
-// import dev.ryanhcode.sable.sublevel.storage.SubLevelOccupancySavedData;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelOccupancySavedData;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
-// import dev.ryanhcode.sable.sublevel.storage.SubLevelTicketsSavedData;
-// import dev.ryanhcode.sable.sublevel.storage.holding.GlobalSavedSubLevelPointer;
-// import dev.ryanhcode.sable.sublevel.storage.holding.SubLevelHoldingChunkMap;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelTicketsSavedData;
+import dev.ryanhcode.sable.sublevel.storage.holding.GlobalSavedSubLevelPointer;
+import dev.ryanhcode.sable.sublevel.storage.holding.SubLevelHoldingChunkMap;
 import dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem;
 // import dev.ryanhcode.sable.sublevel.system.SubLevelTrackingSystem;
 import it.unimi.dsi.fastutil.objects.*;
@@ -37,6 +37,11 @@ public class ServerSubLevelContainer extends SubLevelContainer {
      * The physics system in this container
      */
     private @Nullable SubLevelPhysicsSystem physics;
+
+    /**
+     * Manages sub-levels persisted on disk
+     */
+    private SubLevelHoldingChunkMap holdingChunkMap;
 
     /**
      * All active sub-level loading tickets
@@ -65,10 +70,10 @@ public class ServerSubLevelContainer extends SubLevelContainer {
      * Initialize after method construction is done
      */
     public void initialize() {
-        // TODO: restore when holding chunk map is ready
-        // this.holdingChunkMap = new SubLevelHoldingChunkMap(this.getLevel(), this);
-        //
-        // this.loadForceLoadedSubLevels();
+        // Load persisted force-load tickets before restoring their sub-levels.
+        SubLevelTicketsSavedData.getOrLoad(this.getLevel());
+        this.holdingChunkMap = new SubLevelHoldingChunkMap(this.getLevel(), this);
+        this.loadForceLoadedSubLevels();
     }
 
     /**
@@ -77,8 +82,9 @@ public class ServerSubLevelContainer extends SubLevelContainer {
     @Override
     public void tick() {
         super.tick();
-        // TODO: restore when holding chunk map is ready
-        // this.holdingChunkMap.processChanges();
+        if (this.holdingChunkMap != null) {
+            this.holdingChunkMap.processChanges();
+        }
     }
 
     /**
@@ -114,6 +120,13 @@ public class ServerSubLevelContainer extends SubLevelContainer {
         }
 
         super.removeSubLevel(x, z, reason);
+
+        if (reason == SubLevelRemovalReason.REMOVED) {
+            SubLevelOccupancySavedData.getOrLoad(this.getLevel()).setDirty();
+            if (this.holdingChunkMap != null && subLevel instanceof ServerSubLevel) {
+                this.holdingChunkMap.queueDeletion((ServerSubLevel) subLevel);
+            }
+        }
     }
 
     @Override
@@ -141,10 +154,9 @@ public class ServerSubLevelContainer extends SubLevelContainer {
         return subLevel;
     }
 
-    // TODO: restore when holding chunk map is ready
-    // public SubLevelHoldingChunkMap getHoldingChunkMap() {
-    //     return this.holdingChunkMap;
-    // }
+    public SubLevelHoldingChunkMap getHoldingChunkMap() {
+        return this.holdingChunkMap;
+    }
 
     @Override
     public List<? extends SubLevel> getAllSubLevels() {
@@ -177,7 +189,12 @@ public class ServerSubLevelContainer extends SubLevelContainer {
         final SubLevelTicketInfo allSet = this.allTickets.computeIfAbsent(uuid, (ignored) -> new SubLevelTicketInfo());
         loadedSet.add(ticket);
 
-        return allSet.tickets().add(ticket);
+        if (allSet.tickets().add(ticket)) {
+            SubLevelTicketsSavedData.getOrLoad(this.getLevel()).setDirty();
+            return true;
+        }
+
+        return false;
     }
 
     /**
@@ -209,6 +226,9 @@ public class ServerSubLevelContainer extends SubLevelContainer {
         final boolean existed = allSet.tickets().remove(ticket);
         if (allSet.tickets().isEmpty()) {
             this.allTickets.remove(subLevel.getUniqueId());
+        }
+        if (existed) {
+            SubLevelTicketsSavedData.getOrLoad(this.getLevel()).setDirty();
         }
         return existed;
     }
@@ -246,6 +266,22 @@ public class ServerSubLevelContainer extends SubLevelContainer {
     }
 
     /**
+     * Loads all force-loaded sub-levels
+     */
+    private void loadForceLoadedSubLevels() {
+        for (final Map.Entry<UUID, SubLevelTicketInfo> entry : this.allTickets.entrySet()) {
+            final UUID uuid = entry.getKey();
+            final GlobalSavedSubLevelPointer pointer = entry.getValue().getPointer();
+
+            if (pointer != null) {
+                this.holdingChunkMap.snatchAndLoad(pointer, uuid);
+            } else {
+                Sable.LOGGER.error("Cannot load force-loaded sub-level with ID {} because the ticket info was not saved with a pointer", uuid);
+            }
+        }
+    }
+
+    /**
      * Frees all native resources
      */
     @ApiStatus.Internal
@@ -261,11 +297,13 @@ public class ServerSubLevelContainer extends SubLevelContainer {
         if (this.physics != null) {
             this.physics.getPipeline().dispose();
         }
-        //
-        // try {
-        //     this.holdingChunkMap.close();
-        // } catch (final Exception e) {
-        //     Sable.LOGGER.error("Failed closing sub-level holding chunk map", e);
-        // }
+
+        if (this.holdingChunkMap != null) {
+            try {
+                this.holdingChunkMap.close();
+            } catch (final Exception e) {
+                Sable.LOGGER.error("Failed closing sub-level holding chunk map", e);
+            }
+        }
     }
 }

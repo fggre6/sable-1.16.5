@@ -36,6 +36,11 @@ public class ClientboundSableUDPActivationPacket implements SableTCPPacket  {
         buf.writeUUID(this.uuid);
     }
 
+    @Override
+    public void encode(final PacketBuffer buf) {
+        this.write(buf);
+    }
+
     private static ClientboundSableUDPActivationPacket read(final PacketBuffer buf) {
         return new ClientboundSableUDPActivationPacket(buf.readUUID());
     }
@@ -52,9 +57,17 @@ public class ClientboundSableUDPActivationPacket implements SableTCPPacket  {
             return;
         }
 
-        final Connection connection = Minecraft.getInstance().getConnection().getConnection();
+        if (Minecraft.getInstance().getConnection() == null) {
+            return;
+        }
+
+        final NetworkManager connection = Minecraft.getInstance().getConnection().getConnection();
         final ConnectionExtension connectionExtension = (ConnectionExtension) connection;
         final Channel channel = connectionExtension.sable$getUDPChannel();
+
+        if (channel == null || !(connection.getRemoteAddress() instanceof InetSocketAddress)) {
+            return;
+        }
 
         final InetSocketAddress baseAddress = ((InetSocketAddress) connection.getRemoteAddress());
         final InetSocketAddress remoteAddress = new InetSocketAddress(baseAddress.getAddress(), baseAddress.getPort());

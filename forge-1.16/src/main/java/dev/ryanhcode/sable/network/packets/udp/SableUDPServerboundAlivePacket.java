@@ -4,6 +4,7 @@ import dev.ryanhcode.sable.network.udp.SableUDPPacket;
 import dev.ryanhcode.sable.network.udp.SableUDPPacketType;
 import dev.ryanhcode.sable.network.udp.SableUDPServer;
 import dev.ryanhcode.sable.network.StreamCodec;
+import net.minecraft.network.PacketBuffer;
 import net.minecraft.server.MinecraftServer;
 
 import java.net.InetSocketAddress;

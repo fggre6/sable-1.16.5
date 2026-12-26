@@ -9,6 +9,7 @@ import io.netty.channel.ChannelFuture;
 import io.netty.channel.ChannelFutureListener;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.NetworkManager;
+import net.minecraft.network.PacketBuffer;
 import dev.ryanhcode.sable.network.StreamCodec;
 import net.minecraft.world.World;
 
@@ -32,9 +33,17 @@ public class SableUDPClientboundKeepAlivePacket implements SableUDPPacket  {
 
     @Override
     public void handleClient(final World level) {
-        final Connection connection = Minecraft.getInstance().getConnection().getConnection();
+        if (Minecraft.getInstance().getConnection() == null) {
+            return;
+        }
+
+        final NetworkManager connection = Minecraft.getInstance().getConnection().getConnection();
         final ConnectionExtension connectionExtension = (ConnectionExtension) connection;
         final Channel channel = connectionExtension.sable$getUDPChannel();
+
+        if (channel == null || !(connection.getRemoteAddress() instanceof InetSocketAddress)) {
+            return;
+        }
 
         final InetSocketAddress baseAddress = ((InetSocketAddress) connection.getRemoteAddress());
         final InetSocketAddress remoteAddress = new InetSocketAddress(baseAddress.getAddress(), baseAddress.getPort());

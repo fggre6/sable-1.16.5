@@ -12,10 +12,10 @@ import net.minecraft.network.NetworkManager;
 
 public class SableUDPChannelHandlerClient extends SimpleChannelInboundHandler<AddressedSableUDPPacket> {
 
-    private final Connection connection;
+    private final NetworkManager connection;
     private Channel channel;
 
-    public SableUDPChannelHandlerClient(final Connection connection) {
+    public SableUDPChannelHandlerClient(final NetworkManager connection) {
         super(AddressedSableUDPPacket.class);
         this.connection = connection;
     }

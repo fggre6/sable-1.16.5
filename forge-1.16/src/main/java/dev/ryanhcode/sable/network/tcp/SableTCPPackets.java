@@ -10,6 +10,7 @@ import dev.ryanhcode.sable.network.packets.tcp.ClientboundStopMovingSubLevelPack
 import dev.ryanhcode.sable.network.packets.tcp.ClientboundRecentlySplitSubLevelPacket;
 import dev.ryanhcode.sable.network.packets.tcp.ClientboundFinalizeSubLevelPacket;
 import dev.ryanhcode.sable.network.packets.tcp.ClientboundChangeBoundsSubLevelPacket;
+import dev.ryanhcode.sable.network.packets.tcp.ClientboundSableUDPActivationPacket;
 import dev.ryanhcode.sable.network.packets.tcp.ServerboundGizmoMoveSubLevelPacket;
 import dev.ryanhcode.sable.network.packets.tcp.ServerboundPunchSubLevelPacket;
 import dev.ryanhcode.sable.network.packets.ClientboundSableSnapshotDualPacket;
@@ -84,9 +85,12 @@ public class SableTCPPackets {
                 buf -> ClientboundSableSnapshotInfoDualPacket.CODEC.decode(buf),
                 (packet, context) -> packet.handle(context));
 
+        registerClientbound(ClientboundSableUDPActivationPacket.class,
+                buf -> ClientboundSableUDPActivationPacket.CODEC.decode(buf),
+                (packet, context) -> packet.handle(context));
+
         // 以下包暂时不注册（依赖未恢复的模块或 API 差异）：
         // - ClientboundPhysicsPropertyPacket
-        // - ClientboundSableUDPActivationPacket
         // - ClientboundFloatingBlockMaterialPacket
 
         // Serverbound packets (client -> server)

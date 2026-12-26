@@ -1,6 +1,5 @@
 package dev.ryanhcode.sable.mixin.udp;
 
-import com.llamalad7.mixinextras.sugar.Local;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.SableClient;
 import dev.ryanhcode.sable.mixinterface.udp.ConnectionExtension;
@@ -13,8 +12,8 @@ import io.netty.channel.epoll.EpollDatagramChannel;
 import io.netty.channel.local.LocalChannel;
 import io.netty.channel.socket.nio.NioDatagramChannel;
 import net.minecraft.network.NetworkManager;
-import net.minecraft.network.DisconnectionDetails;
-import net.minecraft.network.PacketFlow;
+import net.minecraft.network.PacketDirection;
+import net.minecraft.util.text.ITextComponent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,10 +21,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.net.InetSocketAddress;
+import java.net.InetAddress;
 import java.net.SocketAddress;
 
-@Mixin(Connection.class)
+@Mixin(NetworkManager.class)
 public abstract class ConnectionMixin implements ConnectionExtension {
 
     @Unique
@@ -36,8 +35,8 @@ public abstract class ConnectionMixin implements ConnectionExtension {
         this.sable$udpChannel = channel;
     }
 
-    @Inject(method = "disconnect(Lnet/minecraft/network/DisconnectionDetails;)V", at = @At("TAIL"))
-    private void sable$onDisconnect(final DisconnectionDetails disconnectionDetails, final CallbackInfo ci) {
+    @Inject(method = "disconnect(Lnet/minecraft/util/text/ITextComponent;)V", at = @At("TAIL"))
+    private void sable$onDisconnect(final ITextComponent disconnectionReason, final CallbackInfo ci) {
         final Channel channel = this.sable$udpChannel;
         if (this.sable$udpChannel != null && this.sable$udpChannel.isOpen()) {
             this.sable$udpChannel = null;
@@ -57,8 +56,13 @@ public abstract class ConnectionMixin implements ConnectionExtension {
         return this.sable$udpChannel;
     }
 
-    @Inject(method = "connect", at = @At("TAIL"))
-    private static void sable$connect(final InetSocketAddress inetSocketAddress, final boolean bl, final Connection connection, final CallbackInfoReturnable<ChannelFuture> cir) {
+    @Inject(method = "connectToServer", at = @At("TAIL"))
+    private static void sable$connect(final InetAddress inetAddress, final int port, final boolean useEpoll, final CallbackInfoReturnable<NetworkManager> cir) {
+        final NetworkManager connection = cir.getReturnValue();
+        if (connection == null) {
+            return;
+        }
+
         final boolean useNativeTransport = SableClient.useNativeTransport();
 
         final Class<? extends Channel> channelClass;
@@ -66,37 +70,41 @@ public abstract class ConnectionMixin implements ConnectionExtension {
 
         if (Epoll.isAvailable() && useNativeTransport) {
             channelClass = EpollDatagramChannel.class;
-            eventLoopGroup = Connection.NETWORK_EPOLL_WORKER_GROUP.get();
+            eventLoopGroup = NetworkManager.NETWORK_EPOLL_WORKER_GROUP.get();
         } else {
             channelClass = NioDatagramChannel.class;
-            eventLoopGroup = Connection.NETWORK_WORKER_GROUP.get();
+            eventLoopGroup = NetworkManager.NETWORK_WORKER_GROUP.get();
         }
 
         Sable.LOGGER.info("Starting remote client UDP channel future");
 
-        final ChannelFuture channelFuture = new Bootstrap().group(eventLoopGroup).handler(new ChannelInitializer<>() {
+        final ChannelFuture channelFuture = new Bootstrap().group(eventLoopGroup).handler(new ChannelInitializer<Channel>() {
                     @Override
                     protected void initChannel(final Channel channel) {
-                        channel.config().setOption(ChannelOption.SO_KEEPALIVE, true);
-                        SableUDPPacket.configureSerialization(channel.pipeline(), PacketFlow.CLIENTBOUND, false, null);
-                        sable$setupChannel(channel, connection);
+                        SableUDPPacket.configureSerialization(channel.pipeline(), PacketDirection.CLIENTBOUND, false, null);
+                        ConnectionMixin.sable$setupChannel(channel, connection);
                     }
                 })
                 .channel(channelClass)
-                .connect(inetSocketAddress.getAddress(), inetSocketAddress.getPort());
+                .connect(inetAddress, port);
 
         channelFuture.syncUninterruptibly();
     }
 
     @Inject(method = "connectToLocalServer", at = @At("TAIL"))
-    private static void sable$connectToLocalServer(final SocketAddress socketAddress, final CallbackInfoReturnable<Connection> cir, @Local final Connection connection) {
+    private static void sable$connectToLocalServer(final SocketAddress socketAddress, final CallbackInfoReturnable<NetworkManager> cir) {
+        final NetworkManager connection = cir.getReturnValue();
+        if (connection == null) {
+            return;
+        }
+
         Sable.LOGGER.info("Starting local client UDP channel future");
 
-        final ChannelFuture channelFuture = new Bootstrap().group(Connection.LOCAL_WORKER_GROUP.get()).handler(new ChannelInitializer<>() {
+        final ChannelFuture channelFuture = new Bootstrap().group(NetworkManager.LOCAL_WORKER_GROUP.get()).handler(new ChannelInitializer<Channel>() {
             @Override
             protected void initChannel(final Channel channel) {
-                SableUDPPacket.configureInMemoryPipeline(channel.pipeline(), PacketFlow.CLIENTBOUND);
-                sable$setupChannel(channel, connection);
+                SableUDPPacket.configureInMemoryPipeline(channel.pipeline(), PacketDirection.CLIENTBOUND);
+                ConnectionMixin.sable$setupChannel(channel, connection);
             }
         }).channel(LocalChannel.class).connect(socketAddress).syncUninterruptibly();
 
@@ -104,7 +112,7 @@ public abstract class ConnectionMixin implements ConnectionExtension {
     }
 
     @Unique
-    private static void sable$setupChannel(final Channel channel, final Connection connection) {
+    private static void sable$setupChannel(final Channel channel, final NetworkManager connection) {
         final ChannelPipeline pipeline = channel.pipeline();
         pipeline.addLast(new SableUDPChannelHandlerClient(connection));
     }

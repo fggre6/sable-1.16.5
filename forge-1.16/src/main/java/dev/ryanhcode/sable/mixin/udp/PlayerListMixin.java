@@ -2,9 +2,8 @@ package dev.ryanhcode.sable.mixin.udp;
 
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.network.udp.SableUDPServer;
-import net.minecraft.network.NetworkManager;
 import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.network.NetworkManager;
 import net.minecraft.server.management.PlayerList;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -17,8 +16,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(PlayerList.class)
 public class PlayerListMixin {
 
-    @Inject(method = "placeNewPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/network/ServerGamePacketListenerImpl;send(Lnet/minecraft/network/protocol/IPacket;)V", ordinal = 0, shift = At.Shift.AFTER))
-    private void onPlayerJoin(final Connection connection, final ServerPlayer serverPlayer, final CommonListenerCookie commonListenerCookie, final CallbackInfo ci) {
+    @Inject(method = "placeNewPlayer", at = @At("TAIL"))
+    private void onPlayerJoin(final NetworkManager connection, final ServerPlayerEntity serverPlayer, final CallbackInfo ci) {
         final SableUDPServer server = SableUDPServer.getServer(serverPlayer.server);
 
         if (server == null) {

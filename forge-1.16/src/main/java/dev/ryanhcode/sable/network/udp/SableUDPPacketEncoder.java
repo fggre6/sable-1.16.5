@@ -6,6 +6,7 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.socket.DatagramPacket;
 import io.netty.handler.codec.EncoderException;
 import io.netty.handler.codec.MessageToMessageEncoder;
+import net.minecraft.network.PacketBuffer;
 
 import java.util.List;
 
@@ -19,12 +20,12 @@ public class SableUDPPacketEncoder extends MessageToMessageEncoder<AddressedSabl
         try {
             final ByteBuf buf = ctx.alloc().ioBuffer();
             buf.writeByte(packetType.ordinal());
-            packetType.write(new PacketBuffer(buf, null), msg);
+            packetType.write(new PacketBuffer(buf), msg);
 
 //            out.add(new DefaultAddressedEnvelope<ByteBuf, SocketAddress>(buf, envelope.address()));
             out.add(new DatagramPacket(buf, envelope.address()));
         } catch (final Exception e) {
-            throw new EncoderException("Failed to encode %s packet of type %s".formatted(msg.getClass().getSimpleName(), packetType), e);
+            throw new EncoderException("Failed to encode " + msg.getClass().getSimpleName() + " packet of type " + packetType, e);
         }
     }
 

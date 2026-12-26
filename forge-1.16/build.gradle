@@ -112,10 +112,10 @@ sourceSets {
             exclude 'foundry/veil/Veil.java'
 
             // Exclude UDP networking - 依赖复杂，暂时跳过
-            exclude 'dev/ryanhcode/sable/network/udp/**'
-            exclude 'dev/ryanhcode/sable/network/packets/udp/**'
-            exclude 'dev/ryanhcode/sable/mixin/udp/**'
-            exclude 'dev/ryanhcode/sable/mixinterface/udp/**'
+            // exclude 'dev/ryanhcode/sable/network/udp/**'
+            // exclude 'dev/ryanhcode/sable/network/packets/udp/**'
+            // exclude 'dev/ryanhcode/sable/mixin/udp/**'
+            // exclude 'dev/ryanhcode/sable/mixinterface/udp/**'
 
             // Exclude Sodium compatibility
             exclude 'dev/ryanhcode/sable/mixin/sublevel_render/impl/sodium/**'
@@ -322,7 +322,7 @@ sourceSets {
             // - ServerboundGizmoMoveSubLevelPacket
             // 已恢复所有 TCP 数据包 - ClientSubLevel 已就绪，依赖可满足
             // 以下包依赖未恢复的模块或存在 API 差异，暂时排除：
-            exclude 'dev/ryanhcode/sable/network/packets/tcp/ClientboundSableUDPActivationPacket.java'  // 依赖 UDP 系统（未恢复）
+            // exclude 'dev/ryanhcode/sable/network/packets/tcp/ClientboundSableUDPActivationPacket.java'  // 依赖 UDP 系统（未恢复）
             exclude 'dev/ryanhcode/sable/network/packets/tcp/ClientboundPhysicsPropertyPacket.java'  // 依赖 PhysicsBlockPropertiesDefinitionLoader（被排除）
             exclude 'dev/ryanhcode/sable/network/packets/tcp/ClientboundFloatingBlockMaterialPacket.java'  // 依赖 STREAM_CODEC（1.16.5 不存在）
             // ClientboundSableSnapshotDualPacket 和 ClientboundSableSnapshotInfoDualPacket 已恢复 - TCP 移动更新
@@ -346,7 +346,7 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/mixin/plot/lighting/BlockAndTintGetterMixin.java'  // 已恢复 - 接口兼容性已确认
             // exclude 'dev/ryanhcode/sable/mixin/plot/lighting/ClientPacketListenerMixin.java'  // 1.16.5: queueLightUpdate 方法映射缺失
             // exclude 'dev/ryanhcode/sable/mixin/plot/lighting/RenderChunkRegionMixin.java'  // skip - 空实现
-            exclude 'dev/ryanhcode/sable/mixin/plot/serialization/**'  // skip for now
+            // exclude 'dev/ryanhcode/sable/mixin/plot/serialization/**'  // skip for now
             // exclude 'dev/ryanhcode/sable/mixin/plot/ChunkMapMixin.java'  // 已恢复 - Plot 系统 ChunkManager
             exclude 'dev/ryanhcode/sable/mixin/plot/ClientChunkCacheMixin.java'  // 1.16.5: @Inject 签名差异
             // exclude 'dev/ryanhcode/sable/mixin/plot/ChunkMapMixin.java'  // 已恢复 - Plot 系统 ChunkManager
@@ -362,16 +362,16 @@ sourceSets {
 
             // Storage system - Phase 1: keep base classes, exclude complex ones
             exclude 'dev/ryanhcode/sable/sublevel/storage/debug/**'
-            exclude 'dev/ryanhcode/sable/sublevel/storage/holding/SubLevelHoldingChunk.java'
+            // exclude 'dev/ryanhcode/sable/sublevel/storage/holding/SubLevelHoldingChunk.java'
             // exclude 'dev/ryanhcode/sable/sublevel/storage/holding/SubLevelHoldingChunkMap.java'  // 已恢复 - STUB CLASS
-            exclude 'dev/ryanhcode/sable/sublevel/storage/region/**'
-            exclude 'dev/ryanhcode/sable/sublevel/storage/serialization/SubLevelSerializer.java'
-            exclude 'dev/ryanhcode/sable/sublevel/storage/serialization/SubLevelStorage.java'
+            // exclude 'dev/ryanhcode/sable/sublevel/storage/region/**'
+            // exclude 'dev/ryanhcode/sable/sublevel/storage/serialization/SubLevelSerializer.java'
+            // exclude 'dev/ryanhcode/sable/sublevel/storage/serialization/SubLevelStorage.java'
             // exclude 'dev/ryanhcode/sable/sublevel/storage/serialization/SubLevelData.java'  // 已恢复 - 简单数据类
             // exclude 'dev/ryanhcode/sable/sublevel/storage/HoldingSubLevel.java'  // 已恢复 - 依赖 SubLevelData
             // exclude 'dev/ryanhcode/sable/sublevel/storage/SubLevelOccupancySavedData.java'  // 已恢复
             // exclude 'dev/ryanhcode/sable/sublevel/storage/SubLevelRemovalReason.java'  // 已恢复 - 简单枚举
-            exclude 'dev/ryanhcode/sable/sublevel/storage/SubLevelTicketsSavedData.java'  // 依赖 NbtOps，1.16.5 没有
+            // exclude 'dev/ryanhcode/sable/sublevel/storage/SubLevelTicketsSavedData.java'  // 依赖 NbtOps，1.16.5 没有
             // exclude 'dev/ryanhcode/sable/sublevel/storage/holding/SavedSubLevelPointer.java'  // 已恢复 - 简单数据类
             // exclude 'dev/ryanhcode/sable/sublevel/storage/holding/GlobalSavedSubLevelPointer.java'  // 已恢复 - 已移除 Codec 依赖，改用简单 NBT 读写
 
@@ -543,7 +543,7 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/mixin/plot/lighting/BlockAndTintGetterMixin.java'  // 已恢复 - 接口兼容性已确认
             // exclude 'dev/ryanhcode/sable/mixin/plot/lighting/ClientPacketListenerMixin.java'  // 1.16.5: queueLightUpdate 方法映射缺失
             // exclude 'dev/ryanhcode/sable/mixin/plot/lighting/RenderChunkRegionMixin.java'  // skip - 空实现
-            exclude 'dev/ryanhcode/sable/mixin/plot/serialization/**'  // skip for now
+            // exclude 'dev/ryanhcode/sable/mixin/plot/serialization/**'  // skip for now
             // exclude 'dev/ryanhcode/sable/mixin/plot/ChunkMapMixin.java'  // 已恢复 - Plot 系统 ChunkManager
             exclude 'dev/ryanhcode/sable/mixin/plot/ClientChunkCacheMixin.java'  // 1.16.5: @Inject 签名差异
             // exclude 'dev/ryanhcode/sable/mixin/plot/ChunkMapMixin.java'  // 已恢复 - Plot 系统 ChunkManager
@@ -575,7 +575,7 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/mixin/sublevel_sounds/**'
             // exclude 'dev/ryanhcode/sable/mixin/toast/**'  // 已恢复
             // exclude 'dev/ryanhcode/sable/mixin/tracking_points/**'  // 已恢复
-            exclude 'dev/ryanhcode/sable/mixin/udp/**'
+            // exclude 'dev/ryanhcode/sable/mixin/udp/**'
             // exclude 'dev/ryanhcode/sable/mixin/voxel_shape_iteration/**'  // 已恢复
             // exclude 'dev/ryanhcode/sable/mixin/voxel_shape_iteration/VoxelShapeMixin.java'  // 已恢复
             exclude 'dev/ryanhcode/sable/mixin/water_occlusion/**'

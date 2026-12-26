@@ -13,9 +13,9 @@ import io.netty.channel.epoll.EpollDatagramChannel;
 import io.netty.channel.local.LocalAddress;
 import io.netty.channel.local.LocalServerChannel;
 import io.netty.channel.socket.nio.NioDatagramChannel;
-import net.minecraft.network.PacketFlow;
+import net.minecraft.network.NetworkSystem;
+import net.minecraft.network.PacketDirection;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerConnectionListener;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -30,7 +30,7 @@ import java.net.InetAddress;
 import java.net.SocketAddress;
 import java.util.List;
 
-@Mixin(ServerConnectionListener.class)
+@Mixin(NetworkSystem.class)
 public class ServerConnectionListenerMixin implements ServerConnectionListenerExtension {
 
     @Shadow
@@ -56,10 +56,10 @@ public class ServerConnectionListenerMixin implements ServerConnectionListenerEx
 
             if (Epoll.isAvailable() && this.server.isEpollEnabled()) {
                 channelClass = EpollDatagramChannel.class;
-                eventLoopGroup = ServerConnectionListener.SERVER_EPOLL_EVENT_GROUP.get();
+                eventLoopGroup = NetworkSystem.SERVER_EPOLL_EVENT_GROUP.get();
             } else {
                 channelClass = NioDatagramChannel.class;
-                eventLoopGroup = ServerConnectionListener.SERVER_EVENT_GROUP.get();
+                eventLoopGroup = NetworkSystem.SERVER_EVENT_GROUP.get();
             }
 
             Sable.LOGGER.info("Adding UDP server channel future");
@@ -67,10 +67,10 @@ public class ServerConnectionListenerMixin implements ServerConnectionListenerEx
             this.channels.add(new Bootstrap()
                     .channel(channelClass)
                     .option(ChannelOption.SO_BROADCAST, true)
-                    .handler(new ChannelInitializer<>() {
+                    .handler(new ChannelInitializer<Channel>() {
                         @Override
                         protected void initChannel(final Channel channel) {
-                            SableUDPPacket.configureSerialization(channel.pipeline(), PacketFlow.SERVERBOUND, false, null);
+                            SableUDPPacket.configureSerialization(channel.pipeline(), PacketDirection.SERVERBOUND, false, null);
                             ServerConnectionListenerMixin.this.sable$setupChannel(channel);
                         }
                     })
@@ -93,14 +93,14 @@ public class ServerConnectionListenerMixin implements ServerConnectionListenerEx
             this.channels.add(new Bootstrap()
                     .channel(LocalServerChannel.class)
                     .option(ChannelOption.SO_BROADCAST, true)
-                    .handler(new ChannelInitializer<>() {
+                    .handler(new ChannelInitializer<Channel>() {
                         @Override
                         protected void initChannel(final Channel channel) {
-                            SableUDPPacket.configureInMemoryPipeline(channel.pipeline(), PacketFlow.SERVERBOUND);
+                            SableUDPPacket.configureInMemoryPipeline(channel.pipeline(), PacketDirection.SERVERBOUND);
                             ServerConnectionListenerMixin.this.sable$setupChannel(channel);
                         }
                     })
-                    .group(ServerConnectionListener.SERVER_EVENT_GROUP.get())
+                    .group(NetworkSystem.SERVER_EVENT_GROUP.get())
                     .localAddress(LocalAddress.ANY)
                     .bind()
                     .syncUninterruptibly());
@@ -111,7 +111,7 @@ public class ServerConnectionListenerMixin implements ServerConnectionListenerEx
     private void sable$setupChannel(final Channel channel) {
         final ChannelPipeline pipeline = channel.pipeline();
 
-        pipeline.addLast(new SableUDPChannelHandlerServer(this.server, (ServerConnectionListener) (Object) this));
+        pipeline.addLast(new SableUDPChannelHandlerServer(this.server, (NetworkSystem) (Object) this));
     }
 
     @Inject(method = "stop", at = @At("TAIL"))

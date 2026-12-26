@@ -1,11 +1,8 @@
 package dev.ryanhcode.sable.network.udp;
 
-import io.netty.channel.ChannelInboundHandler;
-import io.netty.channel.ChannelOutboundHandler;
 import io.netty.channel.ChannelPipeline;
-import io.netty.handler.flow.FlowControlHandler;
-import net.minecraft.network.*;
-import net.minecraft.network.PacketFlow;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.network.PacketDirection;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
@@ -14,29 +11,20 @@ import java.net.InetSocketAddress;
 
 public interface SableUDPPacket {
 
-    static void configureSerialization(final ChannelPipeline pipeline, final PacketFlow flow, final boolean memoryOnly, @Nullable final BandwidthDebugMonitor debugMonitor) {
-        pipeline.addLast("splitter", createFrameDecoder(debugMonitor, memoryOnly))
-                .addLast(new FlowControlHandler())
-                .addLast("decoder", new SableUDPPacketDecoder())
-                .addLast("prepender", createFrameEncoder(memoryOnly))
-                .addLast("encoder", new SableUDPPacketEncoder());
-
+    /**
+     * Configures the UDP datagram pipeline.
+     *
+     * <p>1.16.5 port: Minecraft's frame handlers (Varint21FrameDecoder / BandwidthDebugMonitor /
+     * ProtocolSwapHandler) do not exist in this version, and UDP datagrams are already message
+     * framed by the transport, so only the Sable packet decoder/encoder are installed.</p>
+     */
+    static void configureSerialization(final ChannelPipeline pipeline, final PacketDirection direction, final boolean memoryOnly, @Nullable final Object debugMonitor) {
+        pipeline.addLast("sable_udp_decoder", new SableUDPPacketDecoder());
+        pipeline.addLast("sable_udp_encoder", new SableUDPPacketEncoder());
     }
 
-    private static ChannelOutboundHandler createFrameEncoder(final boolean memoryOnly) {
-        return memoryOnly ? new NoOpFrameEncoder() : new Varint21LengthFieldPrepender();
-    }
-
-    private static ChannelInboundHandler createFrameDecoder(@Nullable final BandwidthDebugMonitor debugMonitor, final boolean memoryOnly) {
-        if (!memoryOnly) {
-            return new Varint21FrameDecoder(debugMonitor);
-        } else {
-            return debugMonitor != null ? new MonitorFrameDecoder(debugMonitor) : new NoOpFrameDecoder();
-        }
-    }
-
-    static void configureInMemoryPipeline(final ChannelPipeline channelPipeline, final PacketFlow arg) {
-        configureSerialization(channelPipeline, arg, true, null);
+    static void configureInMemoryPipeline(final ChannelPipeline channelPipeline, final PacketDirection direction) {
+        configureSerialization(channelPipeline, direction, true, null);
     }
 
     SableUDPPacketType getType();

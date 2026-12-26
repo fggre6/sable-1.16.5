@@ -25,6 +25,21 @@ public class SavedSubLevelPointer {
     }
 
     @Override
+    public boolean equals(final Object o) {
+        if (this == o) return true;
+        if (o == null || this.getClass() != o.getClass()) return false;
+        final SavedSubLevelPointer that = (SavedSubLevelPointer) o;
+        return this.storageIndex == that.storageIndex && this.subLevelIndex == that.subLevelIndex;
+    }
+
+    @Override
+    public int hashCode() {
+        int result = this.storageIndex;
+        result = 31 * result + this.subLevelIndex;
+        return result;
+    }
+
+    @Override
     public String toString() {
         return "local->[" +
                 "storageIndex=" + this.storageIndex +

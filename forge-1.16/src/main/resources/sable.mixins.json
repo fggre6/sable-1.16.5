@@ -137,7 +137,14 @@
     "entity.entity_pathfinding.FlyNodeEvaluatorMixin",
     "entity.entity_pathfinding.GroundPathNavigationMixin",
     "entity.entity_pathfinding.PathNavigationMixin",
-    "entity.entity_pathfinding.WalkNodeEvaluatorMixin"
+    "entity.entity_pathfinding.WalkNodeEvaluatorMixin",
+    "plot.serialization.ChunkHolderMixin",
+    "plot.serialization.ChunkMapMixin",
+    "plot.serialization.ServerLevelSaveMixin",
+    "udp.ConnectionMixin",
+    "udp.MinecraftServerMixin",
+    "udp.PlayerListMixin",
+    "udp.ServerConnectionListenerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -162,7 +162,9 @@ public class SubLevelHoldingChunk {
         final SubLevelHoldingChunk chunk = new SubLevelHoldingChunk(pos);
 
         final int[] pointer = tag.getIntArray("pointers");
-        chunk.pointers.addAll(Arrays.stream(pointer).mapToObj(SavedSubLevelPointer::unpack).toList());
+        for (final int packed : pointer) {
+            chunk.pointers.add(SavedSubLevelPointer.unpack(packed));
+        }
 
         return chunk;
     }
