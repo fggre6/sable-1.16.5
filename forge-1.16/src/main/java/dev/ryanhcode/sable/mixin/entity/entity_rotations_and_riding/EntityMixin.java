@@ -96,7 +96,7 @@ public abstract class EntityMixin {
 
     @Shadow
     private static Vector3d getInputVector(final Vector3d vec3, final float f, final float g) {
-        return Vector3d.ZERO;
+        return null;
     }
 
     @Inject(method = "rideTick", at = @At("TAIL"))

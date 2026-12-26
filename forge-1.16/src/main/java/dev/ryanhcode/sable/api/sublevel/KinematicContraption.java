@@ -3,7 +3,6 @@ package dev.ryanhcode.sable.api.sublevel;
 import dev.ryanhcode.sable.api.block.BlockSubLevelLiftProvider;
 import dev.ryanhcode.sable.api.physics.mass.MassTracker;
 import dev.ryanhcode.sable.companion.math.BoundingBox3i;
-import dev.ryanhcode.sable.companion.math.JOMLConversion;
 import dev.ryanhcode.sable.companion.math.Pose3d;
 import dev.ryanhcode.sable.physics.floating_block.FloatingClusterContainer;
 import net.minecraft.util.math.BlockPos;
@@ -20,7 +19,12 @@ public interface KinematicContraption {
     MassTracker sable$getMassTracker();
     Vector3dc sable$getPosition(double partialTick);
     Quaterniond sable$getOrientation(double partialTick);
-    Map<BlockPos, BlockSubLevelLiftProvider.LiftProviderContext> sable$liftProviders();
+    /**
+     * 1.16.5: BlockSubLevelLiftProvider.LiftProviderContext does not exist (1.20+ record),
+     * so lift provider context mapping is degraded to the provider interface itself.
+     * No active 1.16.5 code consumes this method.
+     */
+    Map<BlockPos, BlockSubLevelLiftProvider> sable$liftProviders();
     FloatingClusterContainer sable$getFloatingClusterContainer();
 
     boolean sable$shouldCollide();
@@ -39,7 +43,7 @@ public interface KinematicContraption {
         dest.rotationPoint().set(this.sable$getMassTracker().getCenterOfMass());
         dest.position().set(this.sable$getPosition(partialTick));
         dest.orientation().set(this.sable$getOrientation(partialTick));
-        dest.scale().set(JOMLConversion.ONE);
+        dest.scale().set(1.0);
         return dest;
     }
 }

@@ -27,8 +27,9 @@ public class SableChunkDebugRenderer {
         final Matrix4f pose = poseStack.last().pose();
 
         final ClientWorld level = minecraft.level;
+        // 1.16.5 has a fixed world height of 256 (no ClientWorld#getMaxBuildHeight).
         final int minBuildHeight = 0;
-        final int maxBuildHeight = level.getMaxBuildHeight();
+        final int maxBuildHeight = 256;
 
         final DebugChunkProviderAttachments attachments = (DebugChunkProviderAttachments) level.getChunkSource();
         for (final Chunk chunk : attachments.sable$loadedChunks()) {

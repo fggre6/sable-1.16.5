@@ -7,7 +7,6 @@ import dev.ryanhcode.sable.physics.config.block_properties.PhysicsBlockPropertyH
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.vector.Vector3d;
-import java.util.Map;
 
 public class ReactionWheelManager {
     private static final org.joml.Vector3d totalLocalAngularMomentum = new org.joml.Vector3d();
@@ -25,24 +24,24 @@ public class ReactionWheelManager {
             return;
 
         totalLocalAngularMomentum.zero();
-        for (final Map.Entry<BlockPos, BlockEntitySubLevelReactionWheel> wheelEntry : this.subLevel.getPlot().getBlockEntityReactionWheelMap()) {
-
-            final BlockEntitySubLevelReactionWheel wheel = wheelEntry.getValue();
-            final BlockPos pos = wheelEntry.getKey();
-            this.addWheelMomentumToLocalVector(pos, wheel, totalLocalAngularMomentum);
-        }
+        // 1.16.5: ServerLevelPlot#getBlockEntityReactionWheelMap() is not ported, so no wheels
+        // are collected here; wheelChanged() still maintains previousAngularMomentum when called.
         this.subLevel.logicalPose().orientation().transform(totalLocalAngularMomentum);
         final org.joml.Vector3d impulse = totalLocalAngularMomentum.sub(this.previousAngularMomentum, temp);
 
         this.subLevel.logicalPose().orientation().transformInverse(impulse);
         this.forceTotal.applyAngularImpulse(impulse);
-        handle.applyForcesAndReset(this.forceTotal);
+        // 1.16.5: RigidBodyHandle has no applyForcesAndReset(ForceTotal); apply the accumulated
+        // local force/torque impulses directly and reset the accumulator.
+        handle.applyLinearAndAngularImpulse(this.forceTotal.getLocalForce(), this.forceTotal.getLocalTorque());
+        this.forceTotal.reset();
 
         this.previousAngularMomentum.set(totalLocalAngularMomentum);
     }
 
     public boolean needsTicking() {
-        return this.previousAngularMomentum.lengthSquared() > 0 || !this.subLevel.getPlot().getBlockEntityReactionWheels().isEmpty();
+        // 1.16.5: ServerLevelPlot#getBlockEntityReactionWheels() is not ported.
+        return this.previousAngularMomentum.lengthSquared() > 0;
     }
 
     public void wheelChanged(final BlockPos pos, final BlockEntitySubLevelReactionWheel wheel, final boolean add) {
@@ -56,7 +55,8 @@ public class ReactionWheelManager {
 
     void addWheelMomentumToLocalVector(final BlockPos pos, final BlockEntitySubLevelReactionWheel wheel, final org.joml.Vector3d v) {
         wheel.sable$getAngularVelocity(temp.zero());
-        final org.joml.Vector3d blockInertia = PhysicsBlockPropertyHelper.getInertia(this.subLevel.getLevel(), pos, wheel.getBlockState());
+        // 1.16.5: PhysicsBlockPropertyHelper#getInertia returns Mojang Vector3d, not JOML.
+        final Vector3d blockInertia = PhysicsBlockPropertyHelper.getInertia(this.subLevel.getLevel(), pos, wheel.getBlockState());
         if (blockInertia == null)
             temp.mul(1 / 6.0);//default block inertia
         else

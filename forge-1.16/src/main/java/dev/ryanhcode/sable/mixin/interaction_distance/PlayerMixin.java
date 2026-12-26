@@ -29,8 +29,12 @@ public abstract class PlayerMixin {
         if (!(subLevelAccess instanceof SubLevel)) {
             return false;
         }
-        final org.joml.Vector3d eyePos = subLevelAccess.logicalPose().transformPositionInverse(
-                JOMLConversion.toJOML(self.getEyePosition(1.0F)));
-        return bounds.distanceToSqr(JOMLConversion.toMojang(eyePos)) < range * range;
+        final net.minecraft.util.math.vector.Vector3d eyePos = JOMLConversion.toMojang(
+                subLevelAccess.logicalPose().transformPositionInverse(JOMLConversion.toJOML(self.getEyePosition(1.0F))));
+        // 1.16.5: AxisAlignedBB has no distanceToSqr(Vector3d).
+        final double dx = Math.max(bounds.minX - eyePos.x, Math.max(0.0, eyePos.x - bounds.maxX));
+        final double dy = Math.max(bounds.minY - eyePos.y, Math.max(0.0, eyePos.y - bounds.maxY));
+        final double dz = Math.max(bounds.minZ - eyePos.z, Math.max(0.0, eyePos.z - bounds.maxZ));
+        return dx * dx + dy * dy + dz * dz < range * range;
     }
 }

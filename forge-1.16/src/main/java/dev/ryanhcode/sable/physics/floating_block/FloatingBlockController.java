@@ -1,12 +1,8 @@
 package dev.ryanhcode.sable.physics.floating_block;
 
-import dev.ryanhcode.sable.api.physics.force.ForceGroups;
-import dev.ryanhcode.sable.api.physics.force.QueuedForceGroup;
-import dev.ryanhcode.sable.api.sublevel.KinematicContraption;
 import dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysicsData;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.util.SableMathUtils;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.block.BlockState;
 import org.joml.*;
@@ -39,25 +35,9 @@ public class FloatingBlockController {
         this.containers.clear();
         this.containers.add(this.sublevelContainer);
 
-        for(final KinematicContraption contraption : this.subLevel.getPlot().getContraptions()) {
-            final FloatingClusterContainer container = contraption.sable$getFloatingClusterContainer();
-
-            final Vector3dc lastPosition = new Vector3d(contraption.sable$getPosition(partialPhysicsTick - 1.0f));
-            final Quaterniondc lastOrientation = new Quaterniond(contraption.sable$getOrientation(partialPhysicsTick - 1.0f));
-
-            container.positionOffset.set(contraption.sable$getPosition(partialPhysicsTick));
-            container.rotationOffset.set(contraption.sable$getOrientation(partialPhysicsTick));
-
-            container.positionOffset.sub(lastPosition, container.velocity);
-            SableMathUtils.getAngularVelocity(lastOrientation, container.rotationOffset, container.angularVelocity);
-
-            container.velocity.mul(20.0);
-            container.angularVelocity.mul(20.0);
-
-            container.positionOffset.sub(this.subLevel.getMassTracker().getCenterOfMass());
-
-            this.containers.add(container);
-        }
+        // 1.16.5: ServerLevelPlot#getContraptions() is not ported (Create compatibility excluded).
+        // Only the sub-level's own floating blocks are simulated here; contraption containers
+        // remain supported in the interface and API for future integration.
 
 
         this.processBlockChanges();
@@ -73,9 +53,9 @@ public class FloatingBlockController {
         frictionForce.zero();
         frictionTorque.zero();
 
-        final QueuedForceGroup dragGroup = this.subLevel.getOrCreateQueuedForceGroup(ForceGroups.DRAG.get());
-        final List<Vector3d> recordedFrictionForces = new ObjectArrayList<>();
-
+        // 1.16.5: ServerSubLevel has no getOrCreateQueuedForceGroup / isTrackingIndividualQueuedForces;
+        // individual queued-force recording (debug visualization) is skipped. Net friction and lift
+        // impulses are still applied to linearImpulse / angularImpulse below.
         for (final FloatingClusterContainer container : this.containers) {
 
             for (final FloatingBlockCluster cluster : container.clusters) {
@@ -83,10 +63,6 @@ public class FloatingBlockController {
                     cluster.getBlockData().computePressureScale(this.subLevel);
 
                 this.applyFriction(container,cluster, localGravity, localLinearVelocity, localAngularVelocity, clusterFrictionForce, clusterFrictionTorque);
-
-                final Vector3d recordedClusterFrictionForce = new Vector3d(clusterFrictionForce);
-                this.recordForce(container,cluster, dragGroup, recordedClusterFrictionForce);
-                recordedFrictionForces.add(recordedClusterFrictionForce);
 
                 frictionForce.add(clusterFrictionForce);
                 frictionTorque.add(clusterFrictionTorque);
@@ -109,10 +85,6 @@ public class FloatingBlockController {
         //frictionForce.mul(forceScale);
         //frictionTorque.mul(forceScale);
 
-        // scale recorded forces
-        for (final Vector3d force : recordedFrictionForces) {
-            force.mul(timeStep);//forceScale *
-        }
         if(localGravity.lengthSquared()>0)
             this.applyLift(localGravity, linearImpulse, angularImpulse, timeStep);
 
@@ -183,12 +155,7 @@ public class FloatingBlockController {
 
                     linearImpulse.fma(-weightedForce * timeStep, localGravity);
 
-                    if (this.subLevel.isTrackingIndividualQueuedForces()) {
-                        final QueuedForceGroup levitationGroup = this.subLevel.getOrCreateQueuedForceGroup(ForceGroups.LEVITATION.get());
-
-                        this.recordForce(container,cluster, levitationGroup, new Vector3d(localGravity).mul(-weightedForce * timeStep));
-                    }
-
+                    // 1.16.5: individual queued-force recording skipped (no ServerSubLevel support).
                     localGravity.cross(weightedPositionTemp, torqueTemp);//torqueTemp unit: weight * position * gravity
                     angularImpulse.fma(clusterForce * timeStep, torqueTemp);
                 }
@@ -215,31 +182,13 @@ public class FloatingBlockController {
         liftingForce.mul(scaleFactor);
         liftingTorque.mul(scaleFactor);
 
-        if (this.subLevel.isTrackingIndividualQueuedForces()) {
-            final QueuedForceGroup levitationGroup = this.subLevel.getOrCreateQueuedForceGroup(ForceGroups.LEVITATION.get());
-
-            for (final FloatingClusterContainer container : this.containers) {
-
-                for (final FloatingBlockCluster cluster : container.clusters) {
-                    final FloatingBlockMaterial material = cluster.getMaterial();
-
-                    final Vector3d force = new Vector3d(localGravity).mul(timeStep * -cluster.getBlockData().totalScale * material.liftStrength());
-                    force.mul(scaleFactor);
-
-                    this.recordForce(container,cluster, levitationGroup, force);
-                }
-            }
-        }
-
+        // 1.16.5: individual queued-force recording skipped (no ServerSubLevel support).
         //this.liftForceCombinator.apply(scaleFactor);
 
         linearImpulse.fma(timeStep, liftingForce);
         angularImpulse.fma(timeStep, liftingTorque);
     }
 
-    private void recordForce(final FloatingClusterContainer container,final FloatingBlockCluster cluster, final QueuedForceGroup forceGroup, final Vector3d force) {
-        forceGroup.recordPointForce(this.getTrueWeightedClusterPosition(container,cluster,new Vector3d()).div(cluster.getBlockData().totalScale).add(this.subLevel.getMassTracker().getCenterOfMass()), force);
-    }
     private Vector3d getTrueWeightedClusterPosition(final FloatingClusterContainer container,final FloatingBlockCluster cluster,final Vector3d pos)
     {
         container.rotationOffset.transform(cluster.getBlockData().weightedPosition,pos);

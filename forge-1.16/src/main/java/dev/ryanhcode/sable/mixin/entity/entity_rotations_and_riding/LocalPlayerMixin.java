@@ -21,7 +21,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ClientPlayerEntity.class)
@@ -79,26 +78,6 @@ public abstract class LocalPlayerMixin extends PlayerEntity {
         }
     }
 
-    @Inject(method = "removeVehicle", at = @At("HEAD"))
-    private void sable$onStopRiding(final CallbackInfo ci) {
-        if (!EntitySubLevelUtil.shouldKick(this)) {
-            return;
-        }
-
-        final Entity vehicle = this.getVehicle();
-        if (vehicle == null) {
-            return;
-        }
-
-        final SubLevel subLevel = Sable.HELPER.getContaining(vehicle);
-        if (subLevel != null) {
-            final org.joml.Vector3d lookDir = this.sable$calculateViewVector2(this.getXRot(), this.getYRot());
-            final org.joml.Vector3d globalLookDir = subLevel.logicalPose().transformNormal(lookDir);
-
-            this.lookAt(EntityAnchorArgument.Type.FEET, this.position().add(JOMLConversion.toMojang(globalLookDir)));
-        }
-    }
-
     @Unique
     private void sable$dismountVehicle(final Entity entity) {
         final SableCompanion helper = Sable.HELPER;
@@ -122,6 +101,15 @@ public abstract class LocalPlayerMixin extends PlayerEntity {
     @Override
     public void removeVehicle() {
         final Entity vehicle = this.getVehicle();
+        if (vehicle != null && EntitySubLevelUtil.shouldKick(this)) {
+            final SubLevel subLevel = Sable.HELPER.getContaining(vehicle);
+            if (subLevel != null) {
+                final org.joml.Vector3d lookDir = this.sable$calculateViewVector2(this.getXRot(), this.getYRot());
+                final org.joml.Vector3d globalLookDir = subLevel.logicalPose().transformNormal(lookDir);
+                this.lookAt(EntityAnchorArgument.Type.FEET, this.position().add(JOMLConversion.toMojang(globalLookDir)));
+            }
+        }
+
         super.removeVehicle();
 
         if (this.level.isClientSide && vehicle != null && vehicle != this.getVehicle() && Sable.HELPER.getContaining(vehicle) != null) {

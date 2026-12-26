@@ -218,10 +218,10 @@ sourceSets {
 
             // Loaded chunk debug - 逐步恢复
             // exclude 'dev/ryanhcode/sable/mixin/loaded_chunk_debug/LevelChunkMixin.java'  // 尝试恢复 - 服务端简单
-            exclude 'dev/ryanhcode/sable/mixin/loaded_chunk_debug/BlockUpdatePacketMixin.java'  // 客户端
-            exclude 'dev/ryanhcode/sable/mixin/loaded_chunk_debug/ChunkBorderRendererMixin.java'  // 客户端渲染
-            exclude 'dev/ryanhcode/sable/mixin/loaded_chunk_debug/ClientChunkCacheStorageAccessor.java'  // 1.16.5: ChunkArray 是私有内部类
-            exclude 'dev/ryanhcode/sable/mixinhelpers/loaded_chunk_debug/**'
+            // exclude 'dev/ryanhcode/sable/mixin/loaded_chunk_debug/BlockUpdatePacketMixin.java'  // 客户端
+            // exclude 'dev/ryanhcode/sable/mixin/loaded_chunk_debug/ChunkBorderRendererMixin.java'  // 客户端渲染
+            // exclude 'dev/ryanhcode/sable/mixin/loaded_chunk_debug/ClientChunkCacheStorageAccessor.java'  // 1.16.5: ChunkArray 是私有内部类
+            // exclude 'dev/ryanhcode/sable/mixinhelpers/loaded_chunk_debug/**'
 
             // Sublevel sounds
             // exclude 'dev/ryanhcode/sable/mixin/sublevel_sounds/**'
@@ -244,7 +244,7 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/mixinhelpers/voxel_shape_iteration/**'  // 已恢复
 
             // Block decal render
-            exclude 'dev/ryanhcode/sable/mixin/block_decal_render/**'
+            // exclude 'dev/ryanhcode/sable/mixin/block_decal_render/**'
 
             // Stop rain/lightning
             // exclude 'dev/ryanhcode/sable/mixin/stop_rain/**'
@@ -285,7 +285,7 @@ sourceSets {
 
             // Interaction distance
             // exclude 'dev/ryanhcode/sable/mixin/interaction_distance/EntityMixin.java'
-            exclude 'dev/ryanhcode/sable/mixin/interaction_distance/PlayerMixin.java'
+            // exclude 'dev/ryanhcode/sable/mixin/interaction_distance/PlayerMixin.java'
 
             // Chunk container replacement
             // exclude 'dev/ryanhcode/sable/mixin/chunk_container_replacement/**'  // 已恢复 - ChunkSectionMixin 空 mixin
@@ -299,11 +299,11 @@ sourceSets {
             // 以下子目录仅被已排除的 mixin 代码引用，暂时排除
             // exclude 'dev/ryanhcode/sable/mixinhelpers/entity/entity_rendering/shadows/**'  // 仅被 entity_rendering (已排除) 引用
             // exclude 'dev/ryanhcode/sable/mixinhelpers/entity/sublevels_block_sky/**'  // 仅被 sublevels_block_sky (已排除) 引用
-            exclude 'dev/ryanhcode/sable/mixinhelpers/entity/entity_riding_sub_level_vehicle/**'  // 仅被 entity_rotations_and_riding (已排除) 引用
+            // exclude 'dev/ryanhcode/sable/mixinhelpers/entity/entity_riding_sub_level_vehicle/**'  // 仅被 entity_rotations_and_riding (已排除) 引用
             // exclude 'dev/ryanhcode/sable/mixinhelpers/entity/entity_collision/**'  // 已恢复 - 实体碰撞上下文优化
             // exclude 'dev/ryanhcode/sable/mixinhelpers/camera/**'
             // exclude 'dev/ryanhcode/sable/mixinhelpers/CanFallAtleastHelper.java'  // 依赖 OrientedBoundingBox3d/LevelReusedVectors（未移植），player_standup 已排除
-            exclude 'dev/ryanhcode/sable/mixinhelpers/block_outline_render/**'
+            // exclude 'dev/ryanhcode/sable/mixinhelpers/block_outline_render/**'
 
             // Network TCP packets (temporarily exclude most, keep core infrastructure)
             // exclude 'dev/ryanhcode/sable/network/tcp/**'  // keep TCP core
@@ -324,8 +324,8 @@ sourceSets {
             // 已恢复所有 TCP 数据包 - ClientSubLevel 已就绪，依赖可满足
             // 以下包依赖未恢复的模块或存在 API 差异，暂时排除：
             // exclude 'dev/ryanhcode/sable/network/packets/tcp/ClientboundSableUDPActivationPacket.java'  // 依赖 UDP 系统（未恢复）
-            exclude 'dev/ryanhcode/sable/network/packets/tcp/ClientboundPhysicsPropertyPacket.java'  // 依赖 PhysicsBlockPropertiesDefinitionLoader（被排除）
-            exclude 'dev/ryanhcode/sable/network/packets/tcp/ClientboundFloatingBlockMaterialPacket.java'  // 依赖 STREAM_CODEC（1.16.5 不存在）
+            // exclude 'dev/ryanhcode/sable/network/packets/tcp/ClientboundPhysicsPropertyPacket.java'  // 依赖 PhysicsBlockPropertiesDefinitionLoader（被排除）
+            // exclude 'dev/ryanhcode/sable/network/packets/tcp/ClientboundFloatingBlockMaterialPacket.java'  // 依赖 STREAM_CODEC（1.16.5 不存在）
             // ClientboundSableSnapshotDualPacket 和 ClientboundSableSnapshotInfoDualPacket 已恢复 - TCP 移动更新
             // exclude 'dev/ryanhcode/sable/network/client/ClientSableInterpolationState.java'  // 已恢复 - ClientSubLevel 依赖
             // exclude 'dev/ryanhcode/sable/network/client/ClientSubLevelPunchHelper.java'  // 已恢复 - mixin 稳定
@@ -349,7 +349,7 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/mixin/plot/lighting/RenderChunkRegionMixin.java'  // skip - 空实现
             // exclude 'dev/ryanhcode/sable/mixin/plot/serialization/**'  // skip for now
             // exclude 'dev/ryanhcode/sable/mixin/plot/ChunkMapMixin.java'  // 已恢复 - Plot 系统 ChunkManager
-            exclude 'dev/ryanhcode/sable/mixin/plot/ClientChunkCacheMixin.java'  // 1.16.5: @Inject 签名差异
+            // exclude 'dev/ryanhcode/sable/mixin/plot/ClientChunkCacheMixin.java'  // 1.16.5: @Inject 签名差异
             // exclude 'dev/ryanhcode/sable/mixin/plot/ChunkMapMixin.java'  // 已恢复 - Plot 系统 ChunkManager
             // exclude 'dev/ryanhcode/sable/mixin/plot/MinecraftMixin.java'  // 已恢复 - 客户端 tick
             // exclude 'dev/ryanhcode/sable/mixin/plot/PlayerListMixin.java'  // 已恢复 - Plot 系统玩家列表
@@ -385,7 +385,7 @@ sourceSets {
             // Floating block physics - 逐个恢复，先恢复纯数据类
             // exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingBlockMaterial.java'  // 已恢复 - 纯数据类
             exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingBlockCluster.java'
-            exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingBlockController.java'
+            // exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingBlockController.java'
             exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingBlockData.java'
             exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingClusterContainer.java'  // 依赖过多，暂排除
             // block_properties - 逐个恢复，先排除复杂的
@@ -396,7 +396,7 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/physics/config/block_properties/PhysicsBlockPropertiesDefinitionLoader.java'  // 已恢复 - 1.16.5 Gson/Tag 实现
             // exclude 'dev/ryanhcode/sable/physics/chunk/**'  // 已恢复
             // exclude 'dev/ryanhcode/sable/physics/impl/**'  // 已恢复
-            exclude 'dev/ryanhcode/sable/physics/ReactionWheelManager.java'
+            // exclude 'dev/ryanhcode/sable/physics/ReactionWheelManager.java'
             // exclude 'dev/ryanhcode/sable/physics/config/PhysicsConfigData.java'  // 已恢复
 
             // Entity collision
@@ -406,8 +406,8 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/util/LevelAccelerator.java'  // 已恢复 - 实体碰撞系统依赖
             // exclude 'dev/ryanhcode/sable/util/SableBufferUtils.java'
             // exclude 'dev/ryanhcode/sable/util/SableMathUtils.java'
-            exclude 'dev/ryanhcode/sable/util/SubLevelInclusiveLevelEntityGetter.java'
-            exclude 'dev/ryanhcode/sable/util/SublevelRenderOffsetHelper.java'
+            // exclude 'dev/ryanhcode/sable/util/SubLevelInclusiveLevelEntityGetter.java'
+            // exclude 'dev/ryanhcode/sable/util/SublevelRenderOffsetHelper.java'
             // exclude 'dev/ryanhcode/sable/util/SchematicLoader.java'
 
             // Active companion - 尝试恢复，修复 1.17+ API
@@ -415,22 +415,22 @@ sourceSets {
 
             // API event/entity/particle/schematic/math
             // exclude 'dev/ryanhcode/sable/api/event/**'  // 已恢复 SableSubLevelContainerReadyEvent
-            exclude 'dev/ryanhcode/sable/api/event/SablePrePhysicsTickEvent.java'  // 依赖 SubLevelPhysicsSystem
-            exclude 'dev/ryanhcode/sable/api/event/SablePostPhysicsTickEvent.java'  // 依赖 SubLevelPhysicsSystem
+            // exclude 'dev/ryanhcode/sable/api/event/SablePrePhysicsTickEvent.java'  // 依赖 SubLevelPhysicsSystem
+            // exclude 'dev/ryanhcode/sable/api/event/SablePostPhysicsTickEvent.java'  // 依赖 SubLevelPhysicsSystem
             // exclude 'dev/ryanhcode/sable/api/entity/**'  // 已恢复 - 实体碰撞系统依赖
             exclude 'dev/ryanhcode/sable/api/particle/**'
             exclude 'dev/ryanhcode/sable/api/schematic/**'
             // exclude 'dev/ryanhcode/sable/api/math/**'  // 恢复 - 纯数学类，依赖少
             // exclude 'dev/ryanhcode/sable/api/SubLevelHelper.java'  // 已恢复 - ActiveSableCompanion 依赖
-            exclude 'dev/ryanhcode/sable/api/block/propeller/**'
+            // exclude 'dev/ryanhcode/sable/api/block/propeller/**'
             // exclude 'dev/ryanhcode/sable/api/block/BlockEntitySubLevelActor.java'  // 已恢复 - SubLevelHelper 依赖
             // exclude 'dev/ryanhcode/sable/api/block/BlockEntitySubLevelReactionWheel.java'  // 恢复 - 已移除 PhysicsBlockPropertyTypes 依赖
             // exclude 'dev/ryanhcode/sable/api/block/BlockSubLevelDynamicCollider.java'  // 恢复 - 依赖 VoxelColliderData
             // exclude 'dev/ryanhcode/sable/api/block/BlockWithSubLevelCollisionCallback.java'  // 已恢复 - Impact 系统依赖
 
             // Mixinterface - 细粒度排除，逐步恢复
-            exclude 'dev/ryanhcode/sable/mixinterface/sublevel/**'
-            exclude 'dev/ryanhcode/sable/mixinterface/network/**'
+            // exclude 'dev/ryanhcode/sable/mixinterface/sublevel/**'
+            // exclude 'dev/ryanhcode/sable/mixinterface/network/**'
             // exclude 'dev/ryanhcode/sable/mixinterface/entity/**'  // 已恢复 - 实体相关接口
             // 实体粘性系统接口 - 已恢复
             // exclude 'dev/ryanhcode/sable/mixinterface/entity/entities_stick_sublevels/EntityStickExtension.java'
@@ -458,7 +458,7 @@ sourceSets {
             // Mixins - 细粒度排除，逐步恢复
             // 已恢复的 mixin 从排除列表中移除
             // exclude 'dev/ryanhcode/sable/mixin/assembly/**'  // 已恢复 - 1.16.5: clear() → clearContent()
-            exclude 'dev/ryanhcode/sable/mixin/block_decal_render/**'
+            // exclude 'dev/ryanhcode/sable/mixin/block_decal_render/**'
             // exclude 'dev/ryanhcode/sable/mixin/block_placement/**'
             // exclude 'dev/ryanhcode/sable/mixin/block_properties/**'  // 已恢复 - BlockStateMixin
             // exclude 'dev/ryanhcode/sable/mixin/camera/**'
@@ -467,7 +467,7 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/mixin/clip_overwrite/**'
             exclude 'dev/ryanhcode/sable/mixin/command/**'
             exclude 'dev/ryanhcode/sable/mixin/compatibility/**'
-            exclude 'dev/ryanhcode/sable/mixin/conduit/ConduitRendererMixin.java'  // 依赖客户端渲染类，暂时排除
+            // exclude 'dev/ryanhcode/sable/mixin/conduit/ConduitRendererMixin.java'  // 依赖客户端渲染类，暂时排除
             // exclude 'dev/ryanhcode/sable/mixin/config/**'  // shaders field doesn't exist in 1.16.5
             // exclude 'dev/ryanhcode/sable/mixin/death_message/**'  // 恢复 - 死亡消息
             // exclude 'dev/ryanhcode/sable/mixin/stop_lightning/**'  // 恢复 - 阻止闪电
@@ -476,7 +476,7 @@ sourceSets {
             exclude 'dev/ryanhcode/sable/mixin/dynamic_directional_shading/**'
             // exclude 'dev/ryanhcode/sable/mixin/enchanting_table/**'  // 恢复 - 附魔台
             // exclude 'dev/ryanhcode/sable/mixin/entity/**'  // 暂时全部排除，逐个恢复
-            exclude 'dev/ryanhcode/sable/mixin/entity/arrows_hit_blocks/**'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/arrows_hit_blocks/**'
             // exclude 'dev/ryanhcode/sable/mixin/entity/entities_in_blocks/**'  // 已恢复 - 实体在方块内检测
             // 实体粘性系统 - 已恢复
             // exclude 'dev/ryanhcode/sable/mixin/entity/entities_stick_sublevels/EntityMixin.java'
@@ -493,7 +493,7 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_collision/**'  // 已恢复 - 碰撞上下文优化
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_interaction/**'  // 依赖 LevelPoseProviderExtension(SubLevel)，暂时排除
             // 实体踢出系统 - 逐步恢复
-            exclude 'dev/ryanhcode/sable/mixin/entity/entity_kicking/BlockMixin.java'  // 依赖 SubLevelHelper
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_kicking/BlockMixin.java'  // 依赖 SubLevelHelper
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_kicking/ServerLevelMixin.java'  // 恢复 - 服务端实体踢出
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_leashing/**'  // 已恢复 LeashableMixin
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_leashing/EntityRendererMixin.java'  // 客户端，使用 @Local sugar
@@ -503,14 +503,14 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/PathfindingContextMixin.java'
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/WalkNodeEvaluatorMixin.java'
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_rendering/**'
-            exclude 'dev/ryanhcode/sable/mixin/entity/entity_rotations_and_riding/**'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_rotations_and_riding/**'
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/**'  // 已恢复 - 实体子关卡碰撞
-            exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/CameraMixin.java'  // 依赖客户端类
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/CameraMixin.java'  // 依赖客户端类
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/EntityMixin.java'  // 已恢复 - 实体碰撞核心
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/LivingEntityMixin.java'  // 已恢复 - 生物实体碰撞
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/ItemEntityMixin.java'  // 已恢复 - 物品实体碰撞
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/ServerGamePacketListenerImplMixin.java'  // 已恢复 - 服务端数据包监听器
-            exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/PlayerMixin.java'  // 依赖过多
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/PlayerMixin.java'  // 依赖过多
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/AbstractMinecartMixin.java'  // 已恢复 - 修复类名
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_swimming/**'
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_tracking/**'
@@ -532,9 +532,9 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/mixin/interaction_distance/**'  // 恢复 - 交互距离
             // exclude 'dev/ryanhcode/sable/mixin/level_accelerator/**'  // 已恢复 - ServerChunkCacheAccessor
             // exclude 'dev/ryanhcode/sable/mixin/loaded_chunk_debug/LevelChunkMixin.java'  // 尝试恢复 - 服务端简单
-            exclude 'dev/ryanhcode/sable/mixin/loaded_chunk_debug/BlockUpdatePacketMixin.java'  // 客户端
-            exclude 'dev/ryanhcode/sable/mixin/loaded_chunk_debug/ChunkBorderRendererMixin.java'  // 客户端渲染
-            exclude 'dev/ryanhcode/sable/mixin/loaded_chunk_debug/ClientChunkCacheStorageAccessor.java'  // 1.16.5: ChunkArray 是私有内部类
+            // exclude 'dev/ryanhcode/sable/mixin/loaded_chunk_debug/BlockUpdatePacketMixin.java'  // 客户端
+            // exclude 'dev/ryanhcode/sable/mixin/loaded_chunk_debug/ChunkBorderRendererMixin.java'  // 客户端渲染
+            // exclude 'dev/ryanhcode/sable/mixin/loaded_chunk_debug/ClientChunkCacheStorageAccessor.java'  // 1.16.5: ChunkArray 是私有内部类
             // exclude 'dev/ryanhcode/sable/mixin/particle/**'
             // exclude 'dev/ryanhcode/sable/mixin/physics/**'  // 尝试恢复 - ServerLevelMixin 简单
             // exclude 'dev/ryanhcode/sable/mixin/player_freezing/**'
@@ -546,7 +546,7 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/mixin/plot/lighting/RenderChunkRegionMixin.java'  // skip - 空实现
             // exclude 'dev/ryanhcode/sable/mixin/plot/serialization/**'  // skip for now
             // exclude 'dev/ryanhcode/sable/mixin/plot/ChunkMapMixin.java'  // 已恢复 - Plot 系统 ChunkManager
-            exclude 'dev/ryanhcode/sable/mixin/plot/ClientChunkCacheMixin.java'  // 1.16.5: @Inject 签名差异
+            // exclude 'dev/ryanhcode/sable/mixin/plot/ClientChunkCacheMixin.java'  // 1.16.5: @Inject 签名差异
             // exclude 'dev/ryanhcode/sable/mixin/plot/ChunkMapMixin.java'  // 已恢复 - Plot 系统 ChunkManager
             // exclude 'dev/ryanhcode/sable/mixin/plot/MinecraftMixin.java'  // 已恢复 - 客户端 tick
             // exclude 'dev/ryanhcode/sable/mixin/plot/PlayerListMixin.java'  // 已恢复 - Plot 系统玩家列表
@@ -584,7 +584,7 @@ sourceSets {
 
             // API sublevel - Phase 1: keep base interfaces, exclude complex ones
             // exclude 'dev/ryanhcode/sable/api/sublevel/ClientSubLevelContainer.java'  // 客户端，依赖 ClientSubLevel - 已恢复 ClientSubLevel
-            exclude 'dev/ryanhcode/sable/api/sublevel/KinematicContraption.java'  // 依赖过多，暂排除
+            // exclude 'dev/ryanhcode/sable/api/sublevel/KinematicContraption.java'  // 依赖过多，暂排除
             // exclude 'dev/ryanhcode/sable/api/sublevel/SubLevelTicketLoadingSystem.java'  // 已恢复
             // 已恢复的 Ticket 数据类：
             // exclude 'dev/ryanhcode/sable/api/sublevel/ticket/SubLevelTicketInfo.java'

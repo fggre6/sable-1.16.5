@@ -2,8 +2,8 @@ package dev.ryanhcode.sable.physics.floating_block;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.netty.buffer.ByteBuf;
 import dev.ryanhcode.sable.network.StreamCodec;
+import net.minecraft.network.PacketBuffer;
 
 public class FloatingBlockMaterial {
     private final boolean preventSelfLift;
@@ -58,6 +58,33 @@ public class FloatingBlockMaterial {
             Codec.DOUBLE.optionalFieldOf("fast_horizontal_friction", 0.0d).forGetter(FloatingBlockMaterial::fastHorizontalFriction)
     ).apply(instance, FloatingBlockMaterial::new));
 
-    public static final StreamCodec<ByteBuf, FloatingBlockMaterial> STREAM_CODEC =
-            null; // 1.16.5: ByteBufCodecs.fromCodec not available
+    /**
+     * 1.16.5: net.minecraft.network.StreamCodec and ByteBufCodecs.fromCodec do not exist.
+     * Uses the local shim {@link dev.ryanhcode.sable.network.StreamCodec} with explicit
+     * PacketBuffer field serialization.
+     */
+    public static final StreamCodec<PacketBuffer, FloatingBlockMaterial> STREAM_CODEC = StreamCodec.of(
+            (buf, value) -> {
+                buf.writeBoolean(value.preventSelfLift);
+                buf.writeBoolean(value.scaleWithPressure);
+                buf.writeBoolean(value.scaleWithGravity);
+                buf.writeDouble(value.liftStrength);
+                buf.writeDouble(value.transitionSpeed);
+                buf.writeDouble(value.slowVerticalFriction);
+                buf.writeDouble(value.fastVerticalFriction);
+                buf.writeDouble(value.slowHorizontalFriction);
+                buf.writeDouble(value.fastHorizontalFriction);
+            },
+            buf -> new FloatingBlockMaterial(
+                    buf.readBoolean(),
+                    buf.readBoolean(),
+                    buf.readBoolean(),
+                    buf.readDouble(),
+                    buf.readDouble(),
+                    buf.readDouble(),
+                    buf.readDouble(),
+                    buf.readDouble(),
+                    buf.readDouble()
+            )
+    );
 }
