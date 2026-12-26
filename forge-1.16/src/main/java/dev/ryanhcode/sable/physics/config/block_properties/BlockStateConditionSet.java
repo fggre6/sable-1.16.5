@@ -1,7 +1,5 @@
 package dev.ryanhcode.sable.physics.config.block_properties;
 
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.DataResult;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.state.StateContainer;
@@ -20,25 +18,30 @@ public class BlockStateConditionSet {
 
     public List<BlockStateCondition> blockStateConditions() { return this.blockStateConditions; }
 
-
-    public static final Codec<BlockStateConditionSet> CODEC = Codec.STRING.comapFlatMap(BlockStateConditionSet::parse, BlockStateConditionSet::toString).stable();
-
-    public static DataResult<BlockStateConditionSet> parse(final String value) {
+    public static BlockStateConditionSet parse(final String value) {
         final String[] parts = value.split(",");
         final List<BlockStateCondition> conditions = new ArrayList<>();
-        try {
-            for (final String part : parts) {
-                conditions.add(BlockStateCondition.parse(part));
-            }
-        } catch (final IllegalArgumentException exception) {
-            return DataResult.error(exception.getMessage());
+        for (final String part : parts) {
+            conditions.add(BlockStateCondition.parse(part));
         }
-        return DataResult.success(new BlockStateConditionSet(conditions));
+        return new BlockStateConditionSet(conditions);
     }
 
     @Override
     public String toString() {
         return String.join(",", this.blockStateConditions.stream().map(BlockStateCondition::toString).collect(Collectors.toList()));
+    }
+
+    @Override
+    public boolean equals(final Object other) {
+        if (this == other) return true;
+        if (!(other instanceof BlockStateConditionSet)) return false;
+        return this.toString().equals(other.toString());
+    }
+
+    @Override
+    public int hashCode() {
+        return this.toString().hashCode();
     }
 
     public boolean matches(final StateContainer<Block, BlockState> stateDefinition, final BlockState state) {
@@ -86,5 +89,4 @@ public class BlockStateConditionSet {
             return this.property + "=" + this.value;
         }
     }
-
 }

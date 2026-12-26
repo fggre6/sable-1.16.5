@@ -7,6 +7,7 @@ import dev.ryanhcode.sable.SableServerConfig;
 import dev.ryanhcode.sable.command.SableCommand;
 import dev.ryanhcode.sable.command.argument.SubLevelSelectorModifiers;
 import dev.ryanhcode.sable.physics.config.FloatingBlockMaterialDataHandler;
+import dev.ryanhcode.sable.physics.config.block_properties.PhysicsBlockPropertiesDefinitionLoader;
 import dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysicsData;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
@@ -49,6 +50,7 @@ public class SableForge {
     }
 
     private void registerReloadListeners(final AddReloadListenerEvent event) {
+        event.addListener(PhysicsBlockPropertiesDefinitionLoader.INSTANCE);
         event.addListener(FloatingBlockMaterialDataHandler.ReloadListener.INSTANCE);
         event.addListener(DimensionPhysicsData.ReloadListener.INSTANCE);
     }

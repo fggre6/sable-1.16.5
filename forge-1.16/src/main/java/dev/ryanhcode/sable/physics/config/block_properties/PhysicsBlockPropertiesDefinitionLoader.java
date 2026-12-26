@@ -2,31 +2,24 @@ package dev.ryanhcode.sable.physics.config.block_properties;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
-import com.mojang.datafixers.util.Pair;
-import com.mojang.serialization.DataResult;
-import com.mojang.serialization.JsonOps;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.mixinterface.block_properties.BlockStateExtension;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
-import net.minecraft.util.Holder;
-import net.minecraft.util.HolderSet;
-import net.minecraft.util.registries.BuiltInRegistries;
-import net.minecraft.util.registries.Registries;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
-import net.minecraft.tags.TagKey;
-import net.minecraft.util.ExtraCodecs;
-import net.minecraft.profiler.ProfilerFiller;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
-import net.minecraft.block.StateDefinition;
+import net.minecraft.profiler.ProfilerFiller;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.state.StateContainer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.ITag;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.Map;
-import java.util.Optional;
 
 public class PhysicsBlockPropertiesDefinitionLoader extends SimpleJsonResourceReloadListener {
     public static final String NAME = "physics_block_properties";
@@ -42,7 +35,7 @@ public class PhysicsBlockPropertiesDefinitionLoader extends SimpleJsonResourceRe
 
     @Override
     public String getName() {
-        return super.getName();
+        return NAME;
     }
 
     @Override
@@ -51,59 +44,37 @@ public class PhysicsBlockPropertiesDefinitionLoader extends SimpleJsonResourceRe
 
         for (final Map.Entry<ResourceLocation, JsonElement> entry : map.entrySet()) {
             final ResourceLocation file = entry.getKey();
-            final JsonElement json = entry.getValue();
-
-            final DataResult<Pair<PhysicsBlockPropertiesDefinition, JsonElement>> decoded = PhysicsBlockPropertiesDefinition.CODEC.decode(JsonOps.INSTANCE, json);
-
-            decoded.result().ifPresent(pair -> {
-                final PhysicsBlockPropertiesDefinition definition = pair.getFirst();
-                this.definitions.add(definition);
-            });
-
-            decoded.error().ifPresent(error -> {
-                Sable.LOGGER.error("Error while loading physics block properties entry: {}", error);
-            });
+            try {
+                this.definitions.add(PhysicsBlockPropertiesDefinition.fromJson(entry.getValue()));
+            } catch (final RuntimeException e) {
+                Sable.LOGGER.error("Error while loading physics block properties entry {}: {}", file, e.toString());
+            }
         }
 
-        // Sort by priority
+        // Sort by priority so higher-priority definitions override lower ones
         this.definitions.sort(Comparator.comparingInt(PhysicsBlockPropertiesDefinition::priority));
+        this.applyAll();
     }
 
     /**
      * Applies a singular physics definition to a block or set of blocks
      */
     public static void applyToBlocks(final PhysicsBlockPropertiesDefinition definition) {
-        final ExtraCodecs.TagOrElementLocation selector = definition.selector();
         final ObjectArrayList<Block> blocks = new ObjectArrayList<>(16);
 
-        if (selector.tag()) {
-            // The selector is a tag, let's pick all blocks
-            final TagKey<Block> tagKey = TagKey.create(Registries.BLOCK, selector.id());
-            final Optional<HolderSet.Named<Block>> tagBlocks = BuiltInRegistries.BLOCK.getTag(tagKey);
-
-            if (tagBlocks.isPresent()) {
-                final HolderSet.Named<Block> blockHolders = tagBlocks.get();
-
-                for (final Holder<Block> blockHolder : blockHolders) {
-                    final Block block = blockHolder.value();
-
-                    blocks.add(block);
-                }
-            } else {
-                Sable.LOGGER.error("Failed to apply tag physics properties. Unknown tag: {}", selector.id());
-            }
+        if (definition.tag()) {
+            final ITag<Block> tag = BlockTags.bind(definition.selector().toString());
+            blocks.addAll(tag.getAllElements());
         } else {
-            if (BuiltInRegistries.BLOCK.containsKey(selector.id())) {
-                // The selector is not a tag, let's just get the block
-                final Block block = BuiltInRegistries.BLOCK.get(selector.id());
-                blocks.add(block);
+            if (ForgeRegistries.BLOCKS.containsKey(definition.selector())) {
+                blocks.add(ForgeRegistries.BLOCKS.getValue(definition.selector()));
             } else {
-                Sable.LOGGER.error("Failed to apply tag physics properties. Unknown block: {}", selector.id());
+                Sable.LOGGER.error("Failed to apply physics block properties. Unknown block: {}", definition.selector());
             }
         }
 
         for (final Block block : blocks) {
-            final StateDefinition<Block, BlockState> stateDefinition = block.getStateDefinition();
+            final StateContainer<Block, BlockState> stateDefinition = block.getStateDefinition();
             for (final BlockState state : stateDefinition.getPossibleStates()) {
                 ((BlockStateExtension) state).sable$loadProperties(stateDefinition, definition);
             }

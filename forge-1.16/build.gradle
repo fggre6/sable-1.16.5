@@ -389,7 +389,7 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/physics/config/block_properties/BlockStateConditionSet.java'  // 已恢复
             // exclude 'dev/ryanhcode/sable/physics/config/block_properties/PhysicsBlockPropertiesDefinition.java'  // 已恢复
             // exclude 'dev/ryanhcode/sable/physics/config/block_properties/PhysicsBlockPropertyHelper.java'  // 已恢复
-            exclude 'dev/ryanhcode/sable/physics/config/block_properties/PhysicsBlockPropertiesDefinitionLoader.java'  // 依赖 1.18+ API
+            // exclude 'dev/ryanhcode/sable/physics/config/block_properties/PhysicsBlockPropertiesDefinitionLoader.java'  // 已恢复 - 1.16.5 Gson/Tag 实现
             // exclude 'dev/ryanhcode/sable/physics/chunk/**'  // 已恢复
             // exclude 'dev/ryanhcode/sable/physics/impl/**'  // 已恢复
             exclude 'dev/ryanhcode/sable/physics/ReactionWheelManager.java'

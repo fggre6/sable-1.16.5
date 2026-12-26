@@ -40,7 +40,7 @@ public class PhysicsBlockPropertyHelper {
      */
     @Nullable
     public static Vector3d getInertia(final IBlockReader level, final BlockPos pos, final BlockState state) {
-        return null;
+        return ((BlockStateExtension) state).sable$getProperty(PhysicsBlockPropertyTypes.INERTIA.get());
     }
 
     /**
