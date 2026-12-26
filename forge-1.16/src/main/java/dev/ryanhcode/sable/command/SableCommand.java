@@ -39,6 +39,7 @@ public class SableCommand {
 
         SablePhysicsCommands.register(sableBuilder);
         SableSpawnCommands.register(sableBuilder);
+        SableStorageCommands.register(sableBuilder);
         SableSubLevelCommands.register(sableBuilder);
         SableAssembleCommands.register(sableBuilder);
         // SableStorageCommands.register(sableBuilder);

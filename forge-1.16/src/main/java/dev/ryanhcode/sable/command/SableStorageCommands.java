@@ -3,6 +3,7 @@ package dev.ryanhcode.sable.command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.Pose3d;
 import dev.ryanhcode.sable.sublevel.storage.holding.GlobalSavedSubLevelPointer;
 import dev.ryanhcode.sable.sublevel.storage.holding.SavedSubLevelPointer;
@@ -32,7 +33,7 @@ public class SableStorageCommands {
                 .then(Commands.literal("find_all_sub_levels")
                         .executes(ctx -> {
                             final ServerWorld level = ctx.getSource().getLevel();
-                            final ServerSubLevelContainer container = ServerSubLevelContainer.getContainer(level);
+                            final ServerSubLevelContainer container = (ServerSubLevelContainer) SubLevelContainer.getContainer(level);
                             final SubLevelHoldingChunkMap holdingChunkMap = container.getHoldingChunkMap();
                             final SubLevelStorage storage = holdingChunkMap.getStorage();
                             final CommandSource source = ctx.getSource();
@@ -78,7 +79,7 @@ public class SableStorageCommands {
                         .then(Commands.argument("name", StringArgumentType.string())
                         .executes(ctx -> {
                             final ServerWorld level = ctx.getSource().getLevel();
-                            final ServerSubLevelContainer container = ServerSubLevelContainer.getContainer(level);
+                            final ServerSubLevelContainer container = (ServerSubLevelContainer) SubLevelContainer.getContainer(level);
                             final SubLevelHoldingChunkMap holdingChunkMap = container.getHoldingChunkMap();
                             final SubLevelStorage storage = holdingChunkMap.getStorage();
                             final CommandSource source = ctx.getSource();

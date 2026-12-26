@@ -146,7 +146,7 @@ sourceSets {
             // Command system - partially restored
             // exclude 'dev/ryanhcode/sable/command/**'
             // exclude 'dev/ryanhcode/sable/command/SableSpawnCommands.java'  // 已恢复
-            exclude 'dev/ryanhcode/sable/command/SableStorageCommands.java'
+            // exclude 'dev/ryanhcode/sable/command/SableStorageCommands.java'
             // exclude 'dev/ryanhcode/sable/command/SableAssembleCommands.java'  // Restored
             exclude 'dev/ryanhcode/sable/command/SableJointCommands.java'
             // exclude 'dev/ryanhcode/sable/mixin/command/**'
@@ -379,7 +379,7 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/sublevel/system/**'  // SubLevelTrackingSystem 已恢复
             // exclude 'dev/ryanhcode/sable/sublevel/system/SubLevelTrackingSystem.java'  // 已恢复 - 数据包已恢复
             // exclude 'dev/ryanhcode/sable/sublevel/system/SubLevelPhysicsSystem.java'  // 物理系统 - 已恢复
-            exclude 'dev/ryanhcode/sable/sublevel/system/ticket/**'  // Ticket 系统
+            // exclude 'dev/ryanhcode/sable/sublevel/system/ticket/**'  // Ticket 系统
 
             // Floating block physics - 逐个恢复，先恢复纯数据类
             // exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingBlockMaterial.java'  // 已恢复 - 纯数据类
