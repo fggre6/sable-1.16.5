@@ -4,12 +4,13 @@ import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.companion.math.JOMLConversion;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import net.minecraft.entity.Entity;
+import net.minecraft.world.TrackedEntity;
 import net.minecraft.util.math.vector.Vector3d;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-@Mixin(targets = "net.minecraft.world.TrackedEntity")
+@Mixin(TrackedEntity.class)
 public class TrackedEntityMixin {
 
     @Redirect(method = "sendChanges", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;position()Lnet/minecraft/util/math/vector/Vector3d;"))

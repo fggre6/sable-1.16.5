@@ -22,6 +22,7 @@ import java.util.Collection;
 import java.util.Set;
 
 import static org.lwjgl.opengl.GL11C.*;
+import static org.lwjgl.opengl.GL20C.glUseProgram;
 import static org.lwjgl.opengl.GL32C.GL_DEPTH_CLAMP;
 
 /**
