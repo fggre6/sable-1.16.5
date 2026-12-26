@@ -64,7 +64,7 @@ public class PhysicsBlockPropertiesDefinitionLoader extends JsonReloadListener {
 
         if (definition.tag()) {
             final ITag<Block> tag = BlockTags.bind(definition.selector().toString());
-            blocks.addAll(tag.getAllElements());
+            blocks.addAll(tag.getValues());
         } else {
             if (ForgeRegistries.BLOCKS.containsKey(definition.selector())) {
                 blocks.add(ForgeRegistries.BLOCKS.getValue(definition.selector()));
