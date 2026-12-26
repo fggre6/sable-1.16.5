@@ -10,6 +10,9 @@ import java.util.Set;
 public class SableMixinPlugin implements IMixinConfigPlugin {
     @Override
     public void onLoad(final String mixinPackage) {
+        // MixinExtras is shaded/relocated into this jar, so initialize its Mixin
+        // injection extensions before any of our mixins are applied.
+        com.llamalad7.mixinextras.MixinExtrasBootstrap.init();
     }
 
     @Override
