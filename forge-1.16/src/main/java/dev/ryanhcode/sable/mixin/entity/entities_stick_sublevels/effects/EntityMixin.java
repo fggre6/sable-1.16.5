@@ -61,8 +61,6 @@ public abstract class EntityMixin {
     // TODO: mainSupportingBlockPos does not exist in 1.16.5
     // @Shadow public Optional<BlockPos> mainSupportingBlockPos;
 
-    @Shadow(aliases = {"func_174824_e"}) public abstract net.minecraft.util.math.vector.Vector3d getEyePosition();
-
     @Inject(method = "spawnSprintParticle", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/World;getBlockState(Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/block/BlockState;", shift = At.Shift.AFTER))
     private void sable$spawnSprintParticle(final CallbackInfo ci, @Local(ordinal = 0) final BlockPos blockPos, @Share("localPosition") final LocalRef<org.joml.Vector3d> localPosition) {
         final SubLevel subLevel = (SubLevel) Sable.HELPER.getContaining(((Entity)(Object)this).level, blockPos);
