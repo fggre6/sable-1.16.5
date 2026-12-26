@@ -2,7 +2,7 @@ package dev.ryanhcode.sable.mixin.respawn_point.sleeping;
 
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.companion.math.JOMLConversion;
-import dev.ryanhcode.sable.sublevel.SubLevel;
+import dev.ryanhcode.sable.companion.SubLevelAccess;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.entity.Entity;
@@ -28,7 +28,7 @@ public abstract class ServerPlayerMixin extends Entity {
         final Vector3d bedPos = Vector3d.atBottomCenterOf(blockPos);
         org.joml.Vector3d pos = JOMLConversion.toJOML(this.position());
 
-        final SubLevel subLevel = Sable.HELPER.getContaining(this.level, blockPos);
+        final SubLevelAccess subLevel = Sable.HELPER.getContaining(this.level, blockPos);
 
         if (subLevel != null) {
             pos = subLevel.logicalPose().transformPositionInverse(pos);

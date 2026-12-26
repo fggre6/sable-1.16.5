@@ -38,7 +38,7 @@ public class SableCommand {
                 .requires(commandSourceStack -> commandSourceStack.hasPermission(2));
 
         SablePhysicsCommands.register(sableBuilder);
-        // SableSpawnCommands.register(sableBuilder);
+        SableSpawnCommands.register(sableBuilder);
         SableSubLevelCommands.register(sableBuilder);
         SableAssembleCommands.register(sableBuilder);
         // SableStorageCommands.register(sableBuilder);

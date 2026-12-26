@@ -3,30 +3,28 @@ package dev.ryanhcode.sable.mixin.particle;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import dev.ryanhcode.sable.Sable;
-import dev.ryanhcode.sable.api.SubLevelHelper;
-import dev.ryanhcode.sable.api.math.OrientedBoundingBox3d;
-import dev.ryanhcode.sable.api.particle.ParticleSubLevelKickable;
+import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.companion.math.*;
-import dev.ryanhcode.sable.mixinterface.clip_overwrite.ClipContextExtension;
 import dev.ryanhcode.sable.mixinterface.particle.ParticleExtension;
+import dev.ryanhcode.sable.mixinterface.particle.ParticleSubLevelKickable;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.plot.LevelPlot;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
-import net.minecraft.client.world.ClientWorld;
+import net.minecraft.block.BlockState;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.RayTraceContext;
-import net.minecraft.world.LightType;
-import net.minecraft.block.BlockState;
+import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.BlockRayTraceResult;
+import net.minecraft.util.math.RayTraceContext;
 import net.minecraft.util.math.RayTraceResult;
-import net.minecraft.util.math.vector.Vector3d;import net.minecraft.util.math.shapes.ISelectionContext;
 import net.minecraft.util.math.shapes.VoxelShape;
+import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.world.LightType;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3dc;
 import org.spongepowered.asm.mixin.Final;
@@ -85,28 +83,14 @@ public abstract class ParticleMixin implements ParticleExtension {
     @Unique
     private List<ClientSubLevel> sable$nearbySubLevels;
     @Shadow
-    private boolean stoppedByCollision;
-
-    @Shadow
     public abstract void setPos(double d, double e, double g);
-
-    @Shadow
-    public abstract void move(double d, double e, double f);
-
-    @Shadow
-    protected abstract void setLocationFromBoundingbox();
 
     @Shadow
     public abstract AxisAlignedBB getBoundingBox();
 
-    @Shadow
-    public abstract void setBoundingBox(AxisAlignedBB aABB);
-
-    @Shadow
-    public abstract void tick();
-
     //#region stupid vanilla velocity
-    @ModifyConstant(method = "Lnet/minecraft/client/particle/Particle;<init>(Lnet/minecraft/client/world/ClientWorld;DDDDDD)V", constant = @Constant(ordinal = 13))
+    // 1.16.5 Particle.<init> adds a hardcoded +0.1F (widened to double) upward velocity.
+    @ModifyConstant(method = "Lnet/minecraft/client/particle/Particle;<init>(Lnet/minecraft/client/world/ClientWorld;DDDDDD)V", constant = @Constant(doubleValue = 0.1F))
     private double sable$removeUpwardsVelocity(final double originalBlockDamageDistanceConstant) {
         return 0.0;
     }
@@ -115,7 +99,7 @@ public abstract class ParticleMixin implements ParticleExtension {
     @Inject(method = "Lnet/minecraft/client/particle/Particle;<init>(Lnet/minecraft/client/world/ClientWorld;DDDDDD)V", at = @At("TAIL"))
     private void sable$addUpwardsVelocity(final ClientWorld clientLevel, final double d, final double e, final double f, final double g, final double h, final double i, final CallbackInfo ci) {
         final org.joml.Vector3d particlePosition = new org.joml.Vector3d(this.x, this.y, this.z);
-        final ClientSubLevel subLevel = Sable.HELPER.getContainingClient(particlePosition);
+        final ClientSubLevel subLevel = (ClientSubLevel) Sable.HELPER.getContainingClient(particlePosition);
 
         if (subLevel != null) {
             final org.joml.Vector3d stupidVanillaVelocity = subLevel.logicalPose().transformNormalInverse(new org.joml.Vector3d(0.0, 0.1, 0.0));
@@ -133,7 +117,7 @@ public abstract class ParticleMixin implements ParticleExtension {
         final org.joml.Vector3d particlePosition = new org.joml.Vector3d(this.x, this.y, this.z);
 
         if (!this.sable$checkedInitialKick) {
-            final ClientSubLevel subLevel = Sable.HELPER.getContainingClient(particlePosition);
+            final ClientSubLevel subLevel = (ClientSubLevel) Sable.HELPER.getContainingClient(particlePosition);
 
             if (subLevel != null) {
                 // Kick the particle out!
@@ -165,6 +149,34 @@ public abstract class ParticleMixin implements ParticleExtension {
         }
     }
 
+    @Override
+    public Particle sable$onCrack(final float power) {
+        final org.joml.Vector3d particlePosition = new org.joml.Vector3d(this.x, this.y, this.z);
+        final SubLevelAccess access = Sable.HELPER.getContaining(this.level, particlePosition);
+        if (!(access instanceof ClientSubLevel)) {
+            return this.setPower(power);
+        }
+
+        final ClientSubLevel subLevel = (ClientSubLevel) access;
+        final Pose3dc pose = subLevel.logicalPose();
+        final org.joml.Vector3d globalVelocity = pose.transformNormal(new org.joml.Vector3d(this.xd, this.yd, this.zd));
+
+        this.xd = globalVelocity.x;
+        this.yd = globalVelocity.y;
+        this.zd = globalVelocity.z;
+
+        final Particle result = this.setPower(power);
+
+        final org.joml.Vector3d localVelocity = pose.transformNormalInverse(new org.joml.Vector3d(this.xd, this.yd, this.zd));
+
+        this.xd = localVelocity.x;
+        this.yd = localVelocity.y;
+        this.zd = localVelocity.z;
+        this.sable$setTrackingSubLevel(subLevel, JOMLConversion.toMojang(particlePosition));
+
+        return result;
+    }
+
     private void sable$kickFromTracking() {
         final org.joml.Vector3d currentLocalPos = this.sable$trackingSubLevel.logicalPose().transformPositionInverse(new org.joml.Vector3d(this.x, this.y, this.z));
         Sable.HELPER.getVelocity(this.level, currentLocalPos, this.sable$inheritedVelocity);
@@ -181,7 +193,7 @@ public abstract class ParticleMixin implements ParticleExtension {
     }
 
     @Override
-    public void sable$setTrackingSubLevel(final ClientSubLevel subLevel, final org.joml.Vector3d particlePosition) {
+    public void sable$setTrackingSubLevel(final ClientSubLevel subLevel, final Vector3d particlePosition) {
         this.sable$trackingSubLevel = subLevel;
         this.sable$localTrackingAnchor = new org.joml.Vector3d();
         this.sable$localTrackingAnchor.set(particlePosition.x, particlePosition.y, particlePosition.z);
@@ -240,21 +252,23 @@ public abstract class ParticleMixin implements ParticleExtension {
                 final org.joml.Vector3d newGlobalPosition = pose.transformPosition(localPosition);
                 movementFromPushing.add(newGlobalPosition).sub(globalBoundsCenter);
             } else {
-                // Handle sub-levels moving into the particle and pushing it
+                // Conservative fallback: clip_overwrite mixins are excluded, so trace
+                // in global main-level space instead of sub-level-local block space.
                 JOMLConversion.getAABBCenter(bounds, globalBoundsCenter);
-                last.transformPositionInverse(globalBoundsCenter, localRayStart);
-                pose.transformPositionInverse(globalBoundsCenter, localRayEnd);
+                final org.joml.Vector3d globalRayStart = last.transformPosition(
+                        last.transformPositionInverse(globalBoundsCenter, localRayStart), new org.joml.Vector3d());
+                final org.joml.Vector3d globalRayEnd = pose.transformPosition(
+                        pose.transformPositionInverse(globalBoundsCenter, localRayEnd), new org.joml.Vector3d());
 
-                final RayTraceContext clipContext = new RayTraceContext(JOMLConversion.toMojang(localRayStart),
-                        JOMLConversion.toMojang(localRayEnd),
+                final RayTraceContext clipContext = new RayTraceContext(JOMLConversion.toMojang(globalRayStart),
+                        JOMLConversion.toMojang(globalRayEnd),
                         RayTraceContext.BlockMode.COLLIDER,
                         RayTraceContext.FluidMode.NONE,
-                        ISelectionContext.empty());
-                ((ClipContextExtension) clipContext).sable$setDoNotProject(true);
+                        null);
                 final BlockRayTraceResult result = this.level.clip(clipContext);
 
                 if (result.getType() == RayTraceResult.Type.BLOCK) {
-                    pose.transformPosition(JOMLConversion.toJOML(result.getLocation(), movementFromPushing)).sub(globalBoundsCenter);
+                    JOMLConversion.toJOML(result.getLocation(), movementFromPushing).sub(globalBoundsCenter);
 
                     if (this.sable$trackingSubLevel == null) {
                         this.sable$setTrackingSubLevel((ClientSubLevel) subLevel, result.getLocation());
@@ -267,20 +281,18 @@ public abstract class ParticleMixin implements ParticleExtension {
                     !((ParticleSubLevelKickable) this).sable$shouldCollideWithTrackingSubLevel());
 
             if (shouldCollide) {
-                final Vector3dc pushedPosition = JOMLConversion.getAABBCenter(bounds, globalBoundsCenter).add(movementFromPushing);
-                pose.transformPositionInverse(pushedPosition, localRayStart);
-                pose.transformPositionInverse(pushedPosition.add(movement, localRayEnd));
+                final org.joml.Vector3d pushedPosition = JOMLConversion.getAABBCenter(bounds, globalBoundsCenter).add(movementFromPushing);
+                final org.joml.Vector3d globalRayEnd = pushedPosition.add(movement, new org.joml.Vector3d());
 
-                final RayTraceContext clipContext = new RayTraceContext(JOMLConversion.toMojang(localRayStart),
-                        JOMLConversion.toMojang(localRayEnd),
+                final RayTraceContext clipContext = new RayTraceContext(JOMLConversion.toMojang(pushedPosition),
+                        JOMLConversion.toMojang(globalRayEnd),
                         RayTraceContext.BlockMode.COLLIDER,
                         RayTraceContext.FluidMode.NONE,
-                        ISelectionContext.empty());
-                ((ClipContextExtension) clipContext).sable$setDoNotProject(true);
+                        null);
                 final BlockRayTraceResult result = this.level.clip(clipContext);
 
                 if (result != null && result.getType() == RayTraceResult.Type.BLOCK) {
-                    final org.joml.Vector3d diff = pose.transformPosition(result.getLocation())
+                    final org.joml.Vector3d diff = JOMLConversion.toJOML(result.getLocation(), new org.joml.Vector3d())
                             .subtract(pushedPosition.x(), pushedPosition.y(), pushedPosition.z());
                     movement.set(diff.x, diff.y, diff.z);
                 }
@@ -302,7 +314,7 @@ public abstract class ParticleMixin implements ParticleExtension {
 
                     final org.joml.Vector3d nmtv = mtv.normalize(new org.joml.Vector3d());
 
-                    Vector3dc upDirection = OrientedBoundingBox3d.UP;
+                    Vector3dc upDirection = ParticleSubLevelKickable.UP;
                     if (this instanceof ParticleSubLevelKickable) {
                         final ParticleSubLevelKickable kickable = (ParticleSubLevelKickable) this;
                         upDirection = kickable.sable$getUpDirection();
@@ -318,8 +330,6 @@ public abstract class ParticleMixin implements ParticleExtension {
                     this.yd -= dot * nmtv.y;
                     this.zd -= dot * nmtv.z;
 
-                    // emulate vanilla stopping particles when they reach stoppedByCollision
-                    // as we can't actually stop their collision
                     if (verticalDot > 0.6 || verticalDot < 0.6) {
                         this.xd = upDirection.x() * this.xd;
                         this.yd = upDirection.y() * this.yd;
@@ -329,7 +339,7 @@ public abstract class ParticleMixin implements ParticleExtension {
                     movement.add(mtv);
 
                     if (this.sable$trackingSubLevel == null) {
-                        this.sable$setTrackingSubLevel((ClientSubLevel) subLevel, collisionBoxCenter);
+                        this.sable$setTrackingSubLevel((ClientSubLevel) subLevel, JOMLConversion.toMojang(collisionBoxCenter));
                     }
                 }
             }
@@ -339,7 +349,8 @@ public abstract class ParticleMixin implements ParticleExtension {
         original.call(movement.x, movement.y, movement.z);
         this.onGround |= isGrounded;
 
-        if (this.sable$trackingSubLevel != null && !(this instanceof ParticleSubLevelKickable && !((ParticleSubLevelKickable) this).sable$shouldKickFromTracking())) {
+        if (this.sable$trackingSubLevel != null && this.sable$localTrackingAnchor != null &&
+                !(this instanceof ParticleSubLevelKickable && !((ParticleSubLevelKickable) this).sable$shouldKickFromTracking())) {
             if (this.sable$trackingSubLevel.logicalPose().transformPosition(this.sable$localTrackingAnchor, new org.joml.Vector3d()).distanceSquared(this.x, this.y, this.z) > 0.5 * 0.5) {
                 this.sable$kickFromTracking();
             }
@@ -376,7 +387,7 @@ public abstract class ParticleMixin implements ParticleExtension {
                             final int finalZ = z;
 
                             if (state.isCollisionShapeFullBlock(this.level, blockPos)) {
-                                TEMP_BOX.setUnchecked(
+                                TEMP_BOX.set(
                                         0.0 + finalX, 0.0 + finalY, 0.0 + finalZ,
                                         1.0 + finalX, 1.0 + finalY, 1.0 + finalZ
                                 );
@@ -391,7 +402,7 @@ public abstract class ParticleMixin implements ParticleExtension {
                                 }
                             } else {
                                 shape.forAllBoxes((minXb, minYb, minZb, maxXb, maxYb, maxZb) -> {
-                                    TEMP_BOX.setUnchecked(
+                                    TEMP_BOX.set(
                                             minXb + finalX, minYb + finalY, minZb + finalZ,
                                             maxXb + finalX, maxYb + finalY, maxZb + finalZ
                                     );
@@ -518,7 +529,9 @@ public abstract class ParticleMixin implements ParticleExtension {
                 this.sable$nearbySubLevels = new ObjectArrayList<>(6);
                 final Iterable<SubLevel> all = Sable.HELPER.getAllIntersecting(this.level, new BoundingBox3d(pos).expand(LIGHT_QUERY_AREA));
                 for (final SubLevel subLevel : all) {
-                    this.sable$nearbySubLevels.add((ClientSubLevel) subLevel);
+                    if (subLevel instanceof ClientSubLevel) {
+                        this.sable$nearbySubLevels.add((ClientSubLevel) subLevel);
+                    }
                 }
             }
             if (this.sable$nearbySubLevels.isEmpty()) {

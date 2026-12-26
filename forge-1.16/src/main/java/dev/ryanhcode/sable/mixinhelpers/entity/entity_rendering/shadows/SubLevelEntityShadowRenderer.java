@@ -3,7 +3,6 @@ package dev.ryanhcode.sable.mixinhelpers.entity.entity_rendering.shadows;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import com.mojang.blaze3d.vertex.IVertexBuilder;
 import dev.ryanhcode.sable.Sable;
-import dev.ryanhcode.sable.api.SubLevelHelper;
 import dev.ryanhcode.sable.api.entity.EntitySubLevelUtil;
 import dev.ryanhcode.sable.api.math.OrientedBoundingBox3d;
 import dev.ryanhcode.sable.companion.math.BoundingBox3d;
@@ -11,16 +10,16 @@ import dev.ryanhcode.sable.companion.math.JOMLConversion;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.entity.Entity;
-import net.minecraft.world.World;
 import net.minecraft.block.BlockRenderType;
 import net.minecraft.block.BlockState;
-import net.minecraft.util.math.vector.Vector3d;import net.minecraft.util.math.shapes.VoxelShape;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.Direction;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.shapes.VoxelShape;
+import net.minecraft.world.World;
 import org.joml.*;
 
 import java.lang.Math;
@@ -38,9 +37,8 @@ public class SubLevelEntityShadowRenderer {
     private static final Vector3d NORMAL = new Vector3d();
     private static final Vector3d LOCAL_POS = new Vector3d();
     private static final Vector3d ENTITY_LOCAL_POS = new Vector3d();
-    private static final Vector3f RENDER_POSITION = new Vector3f();
     private static final BoundingBox3d BOUNDS = new BoundingBox3d();
-    private static final BlockPos.Mutable TEMP = new BlockPos.Mutable();
+    private static final BlockPos.MutableBlockPos TEMP = new BlockPos.MutableBlockPos();
 
     private static final Vector3d[] CORNERS = new Vector3d[]{
             new Vector3d(),
@@ -65,17 +63,17 @@ public class SubLevelEntityShadowRenderer {
                                                      final IVertexBuilder vertexConsumer,
                                                      final MatrixStack.Entry pose) {
         final Quaterniondc customOrientation = EntitySubLevelUtil.getCustomEntityOrientation(entity, partialTick);
-        final Vector3d entityOrigin = entity.getPosition(partialTick);
-        Vector3d entityFeet = entityOrigin;
+        final net.minecraft.util.math.vector.Vector3d entityOrigin = entity.getPosition(partialTick);
+        net.minecraft.util.math.vector.Vector3d entityFeet = entityOrigin;
         Vector3dc upDir = OrientedBoundingBox3d.UP;
 
-        final Vector3d eyePos = entity.getEyePosition(partialTick);
+        final net.minecraft.util.math.vector.Vector3d eyePos = entity.getEyePosition(partialTick);
         if (customOrientation != null) {
             entityFeet = eyePos.subtract(JOMLConversion.toMojang(customOrientation.transform(new Vector3d(0.0, entity.getEyeHeight(), 0.0))));
             upDir = customOrientation.transform(new Vector3d(upDir));
         }
 
-        final World level = entity.level();
+        final World level = entity.level;
         final float shadowHeight = Math.min(f / 0.5F, shadowRadius) * 3.0f; // TODO: Why 3.0?
 
         final BoundingBox3d bounds = new BoundingBox3d(
@@ -124,7 +122,8 @@ public class SubLevelEntityShadowRenderer {
                     continue;
                 }
 
-                final float light = LightTexture.getBrightness(level.dimensionType(), level.getMaxLocalRawBrightness(entity.blockPosition()));
+                // 1.16.5: IWorldReader.getBrightness(BlockPos) returns a float in [0, 1]
+                final float light = level.getBrightness(entity.blockPosition());
 
                 // render the shadows for the faces of this voxelshape
                 final BoundingBox3d shapeBounds = BOUNDS.set(voxelShape.bounds()).move(subLevelBlockPos.getX(), subLevelBlockPos.getY(), subLevelBlockPos.getZ(), BOUNDS);
@@ -213,17 +212,16 @@ public class SubLevelEntityShadowRenderer {
     }
 
     private static void shadowVertex(final MatrixStack.Entry pose, final IVertexBuilder vertexConsumer, final int i, final float f, final float g, final float h, final float j, final float k) {
-        final Vector3f vector3f = pose.pose().transformPosition(f, g, h, RENDER_POSITION);
-        int alpha = (i >> 24) & 0xFF;
-        int red = (i >> 16) & 0xFF;
-        int green = (i >> 8) & 0xFF;
-        int blue = i & 0xFF;
-        vertexConsumer.vertex(vector3f.x(), vector3f.y(), vector3f.z())
+        final int alpha = (i >> 24) & 0xFF;
+        final int red = (i >> 16) & 0xFF;
+        final int green = (i >> 8) & 0xFF;
+        final int blue = i & 0xFF;
+        vertexConsumer.vertex(pose.pose(), f, g, h)
                 .color(red, green, blue, alpha)
                 .uv(j, k)
                 .overlayCoords(OverlayTexture.NO_OVERLAY)
-                .uv2(LightTexture.FULL_BRIGHT)
-                .normal(0.0F, 1.0F, 0.0F)
+                .uv2(LightTexture.pack(15, 15))
+                .normal(pose.normal(), 0.0F, 1.0F, 0.0F)
                 .endVertex();
     }
 }

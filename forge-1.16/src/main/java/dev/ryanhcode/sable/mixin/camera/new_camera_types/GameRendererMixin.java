@@ -1,12 +1,12 @@
 package dev.ryanhcode.sable.mixin.camera.new_camera_types;
 
+import com.mojang.blaze3d.matrix.MatrixStack;
 import dev.ryanhcode.sable.Sable;
-import dev.ryanhcode.sable.api.SubLevelHelper;
+import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.mixinhelpers.camera.new_camera_types.SableCameraTypes;
-import dev.ryanhcode.sable.sublevel.SubLevel;
-import net.minecraft.client.settings.PointOfView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.settings.PointOfView;
 import net.minecraft.entity.Entity;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,15 +20,20 @@ public class GameRendererMixin {
 
     @Shadow @Final private Minecraft minecraft;
 
-    @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ActiveRenderInfo;setup(Lnet/minecraft/world/IBlockReader;Lnet/minecraft/entity/Entity;ZZF)V", shift = At.Shift.BEFORE))
-    public void sable$setupCamera(final float partialTicks, final CallbackInfo ci) {
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/ActiveRenderInfo;setup(Lnet/minecraft/world/IBlockReader;Lnet/minecraft/entity/Entity;ZZF)V",
+            shift = At.Shift.BEFORE))
+    public void sable$setupCamera(final float partialTicks, final long finishTimeNano,
+                                  final MatrixStack matrixStack, final CallbackInfo ci) {
         final PointOfView cameraType = this.minecraft.options.getCameraType();
 
-        if (cameraType == SableCameraTypes.SUB_LEVEL_VIEW || cameraType == SableCameraTypes.SUB_LEVEL_VIEW_UNLOCKED) {
-            final Entity vehicle = this.minecraft.cameraEntity.getVehicle();
+        if (cameraType == SableCameraTypes.SUB_LEVEL_VIEW
+                || cameraType == SableCameraTypes.SUB_LEVEL_VIEW_UNLOCKED) {
+            final Entity cameraEntity = this.minecraft.cameraEntity;
+            final Entity vehicle = cameraEntity == null ? null : cameraEntity.getVehicle();
 
             if (vehicle != null) {
-                final SubLevel subLevel = Sable.HELPER.getContaining(this.minecraft.level, vehicle.position());
+                final SubLevelAccess subLevel = Sable.HELPER.getContaining(this.minecraft.level, vehicle.position());
 
                 if (subLevel != null) {
                     return;

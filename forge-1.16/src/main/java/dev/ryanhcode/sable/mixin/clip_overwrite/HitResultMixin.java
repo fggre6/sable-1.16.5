@@ -20,7 +20,6 @@ public class HitResultMixin {
     @Overwrite
     public double distanceTo(final Entity entity) {
         // `distanceTo` is a misleading name, as the original method calculates the distance *squared*
-        return entity.getDistanceSq(this.location);
+        return entity.distanceToSqr(this.location);
     }
-
 }

@@ -12,6 +12,11 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 
 /**
  * thank you thunder i love enum mixins
+ *
+ * <p>1.16.5 port: {@code PointOfView} has the same (String, int, boolean, boolean) bytecode
+ * enum constructor and the same {@code VALUES} / {@code $VALUES} arrays as 1.21's
+ * {@code CameraType}. Mixin 0.8.4 merges the static initializer into {@code PointOfView.<clinit>},
+ * appending two new enum constants.
  */
 @Mixin(PointOfView.class)
 public class CameraTypeMixin {
@@ -20,8 +25,8 @@ public class CameraTypeMixin {
     @Mutable
     private static PointOfView[] $VALUES;
 
-    @Final
     @Shadow
+    @Final
     @Mutable
     private static PointOfView[] VALUES;
 
@@ -29,18 +34,17 @@ public class CameraTypeMixin {
         final PointOfView subLevelView = create("SUB_LEVEL_VIEW", $VALUES.length, false, false);
 
         $VALUES = ArrayUtils.add($VALUES, subLevelView);
-
         VALUES = ArrayUtils.add(VALUES, subLevelView);
 
         final PointOfView subLevelViewUnlocked = create("SUB_LEVEL_VIEW_UNLOCKED", $VALUES.length, false, false);
 
         $VALUES = ArrayUtils.add($VALUES, subLevelViewUnlocked);
-
         VALUES = ArrayUtils.add(VALUES, subLevelViewUnlocked);
     }
 
     @Invoker(value = "<init>")
-    private static PointOfView create(final String name, final int ordinal, final boolean firstPerson, final boolean mirrored) {
+    private static PointOfView create(final String name, final int ordinal,
+                                      final boolean firstPerson, final boolean mirrored) {
         throw new AssertionError("Unreachable");
     }
 
@@ -62,11 +66,12 @@ public class CameraTypeMixin {
             case FIRST_PERSON:
                 return PointOfView.THIRD_PERSON_BACK;
             case THIRD_PERSON_BACK:
-                return SableCameraTypes.SUB_LEVEL_VIEW;
+                return SableCameraTypes.SUB_LEVEL_VIEW != null
+                        ? SableCameraTypes.SUB_LEVEL_VIEW : PointOfView.THIRD_PERSON_FRONT;
             case THIRD_PERSON_FRONT:
                 return PointOfView.FIRST_PERSON;
             default:
-                return null;
+                return PointOfView.FIRST_PERSON;
         }
     }
 }

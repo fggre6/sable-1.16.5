@@ -26,19 +26,22 @@ public abstract class LivingEntityMixin extends Entity {
      */
     @Overwrite
     private void setPosToBed(final BlockPos blockPos) {
-        final Vector3d coords = JOMLConversion.upFromBottomCenterOf(blockPos, 0.6875);
+        // 1.16.5: JOMLConversion has no upFromBottomCenterOf; match vanilla setPosToBed offset
+        final Vector3d coords = new Vector3d(blockPos.getX() + 0.5, blockPos.getY() + 0.6875, blockPos.getZ() + 0.5);
         final net.minecraft.util.math.vector.Vector3d projected = JOMLConversion.toMojang(Sable.HELPER.projectOutOfSubLevel(this.level, coords));
         this.setPos(projected.x, projected.y, projected.z);
     }
 
-    @SuppressWarnings("UnresolvedMixinReference")
-    @Redirect(method = "lambda$stopSleeping$10", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;setPos(DDD)V"), expect = 1, require = 1)
+    @Redirect(method = {"stopSleeping", "lambda$stopSleeping$11"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;setPos(DDD)V"), expect = 1, require = 1)
     private void sable$stopSleeping(final LivingEntity instance, final double x, final double y, final double z) {
         final double halfHeight = this.getBoundingBox().getYsize() / 2.0;
 
         final Vector3d coords = new Vector3d(x, y + halfHeight, z);
-        Sable.HELPER.projectOutOfSubLevel(this.level, coords).sub(0.0, halfHeight, 0.0);
-        final net.minecraft.util.math.vector.Vector3d mojangCoords = JOMLConversion.toMojang(coords);
+        // 1.16.5 SableCompanion.projectOutOfSubLevel is pure (->new); capture the result
+        // instead of discarding it, otherwise the out-of-sublevel projection is lost.
+        final Vector3d projected = Sable.HELPER.projectOutOfSubLevel(this.level, coords, new Vector3d());
+        projected.sub(0.0, halfHeight, 0.0);
+        final net.minecraft.util.math.vector.Vector3d mojangCoords = JOMLConversion.toMojang(projected);
         instance.setPos(mojangCoords.x, mojangCoords.y, mojangCoords.z);
     }
 }

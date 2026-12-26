@@ -1,16 +1,22 @@
 package dev.ryanhcode.sable.mixin.camera.camera_rotation;
 
-import dev.ryanhcode.sable.ActiveSableCompanion;
 import dev.ryanhcode.sable.Sable;
-import dev.ryanhcode.sable.api.SubLevelHelper;
-import dev.ryanhcode.sable.sublevel.SubLevel;
-import net.minecraft.item.ItemModelsProperties;
-import net.minecraft.util.math.BlockPos;
+import dev.ryanhcode.sable.companion.SableCompanion;
+import dev.ryanhcode.sable.companion.SubLevelAccess;
+import dev.ryanhcode.sable.companion.math.JOMLConversion;
 import net.minecraft.entity.Entity;
-import net.minecraft.util.math.vector.Vector3d;import org.spongepowered.asm.mixin.Mixin;
+import net.minecraft.util.math.vector.Vector3d;
+import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 
-@Mixin(ItemModelsProperties.Angle.class)
+/**
+ * 1.16.5 port: the compass "angle" item property lives in the package-private
+ * {@code ItemModelsProperties$2} class, whose helper is
+ * {@code getAngleTo(Vector3d, Entity)} returning radians.
+ * (1.21's {@code CompassItemPropertyFunction#getAngleFromEntityToPos(Entity, BlockPos)}
+ * divides by 2*PI because the caller expects turns instead of radians.)
+ */
+@Mixin("net.minecraft.item.ItemModelsProperties$2")
 public abstract class CompassItemPropertyFunctionMixin {
 
     /**
@@ -18,13 +24,12 @@ public abstract class CompassItemPropertyFunctionMixin {
      * @reason Take into account sub-levels
      */
     @Overwrite
-    private double getAngleFromEntityToPos(final Entity entity, final BlockPos pos) {
-        Vector3d localPos = Vector3d.atCenterOf(pos);
+    private double getAngleTo(final Vector3d localPos, final Entity entity) {
         double entityX = entity.getX();
         double entityZ = entity.getZ();
 
-        final ActiveSableCompanion helper = Sable.HELPER;
-        SubLevel subLevel = helper.getContaining(entity);
+        final SableCompanion helper = Sable.HELPER;
+        SubLevelAccess subLevel = helper.getContaining(entity);
 
         if (subLevel == null) {
             final Entity vehicle = entity.getVehicle();
@@ -33,18 +38,22 @@ public abstract class CompassItemPropertyFunctionMixin {
                 subLevel = helper.getContaining(vehicle);
 
                 if (subLevel != null) {
-                    final Vector3d localEntityPos = subLevel.lastPose().transformPositionInverse(entity.position());
+                    final org.joml.Vector3d localEntityPos =
+                            subLevel.lastPose().transformPositionInverse(JOMLConversion.toJOML(entity.position()));
                     entityX = localEntityPos.x;
                     entityZ = localEntityPos.z;
                 }
             }
         }
 
+        Vector3d targetPos = localPos;
         if (subLevel != null) {
-            localPos = subLevel.lastPose().transformPositionInverse(localPos);
+            final org.joml.Vector3d localTargetPos =
+                    subLevel.lastPose().transformPositionInverse(JOMLConversion.toJOML(localPos));
+            targetPos = JOMLConversion.toMojang(localTargetPos);
         }
 
-        return Math.atan2(localPos.z() - entityZ, localPos.x() - entityX) / (float) (Math.PI * 2);
+        return Math.atan2(targetPos.z() - entityZ, targetPos.x() - entityX);
     }
 
 }

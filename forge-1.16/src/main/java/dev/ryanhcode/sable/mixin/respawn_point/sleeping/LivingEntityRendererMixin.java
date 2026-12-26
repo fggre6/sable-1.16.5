@@ -3,7 +3,7 @@ package dev.ryanhcode.sable.mixin.respawn_point.sleeping;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
-import dev.ryanhcode.sable.sublevel.SubLevel;
+import dev.ryanhcode.sable.companion.SubLevelAccess;
 import net.minecraft.client.renderer.IRenderTypeBuffer;
 import net.minecraft.client.renderer.entity.LivingRenderer;
 import net.minecraft.util.math.BlockPos;
@@ -31,7 +31,7 @@ public class LivingEntityRendererMixin {
         if (sleepingPos.isPresent()) {
             final BlockPos blockPos = sleepingPos.get();
 
-            final SubLevel subLevel = Sable.HELPER.getContaining(livingEntity.level, blockPos);
+            final SubLevelAccess subLevel = Sable.HELPER.getContaining(livingEntity.level, blockPos);
 
             if (subLevel instanceof ClientSubLevel) {
                 final ClientSubLevel clientSubLevel = (ClientSubLevel) subLevel;

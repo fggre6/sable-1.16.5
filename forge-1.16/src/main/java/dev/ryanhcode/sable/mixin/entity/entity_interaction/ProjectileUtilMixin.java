@@ -3,7 +3,7 @@ package dev.ryanhcode.sable.mixin.entity.entity_interaction;
 import com.llamalad7.mixinextras.sugar.Local;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.companion.SableCompanion;
-import dev.ryanhcode.sable.companion.SubLevelAccess;
+import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.companion.math.JOMLConversion;
 import dev.ryanhcode.sable.mixinterface.clip_overwrite.LevelPoseProviderExtension;
 import net.minecraft.entity.Entity;
@@ -35,17 +35,19 @@ public class ProjectileUtilMixin {
     @Redirect(method = "getEntityHitResult(Lnet/minecraft/entity/Entity;Lnet/minecraft/util/math/vector/Vector3d;Lnet/minecraft/util/math/vector/Vector3d;Lnet/minecraft/util/math/AxisAlignedBB;Ljava/util/function/Predicate;D)Lnet/minecraft/util/math/EntityRayTraceResult;", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/math/AxisAlignedBB;clip(Lnet/minecraft/util/math/vector/Vector3d;Lnet/minecraft/util/math/vector/Vector3d;)Ljava/util/Optional;"))
     private static Optional<Vector3d> sable$getBoundingBox(final AxisAlignedBB toClip, final Vector3d start, final Vector3d end, @Local(argsOnly = true) final Entity source, @Local(ordinal = 2) final Entity clipping) {
         final SableCompanion helper = Sable.HELPER;
-        return sable$getHitPosWithSublevels(source.level, toClip, start, end, helper.getContaining(source.level, start), helper.getContaining(clipping.level, clipping.position()));
+        return sable$getHitPosWithSublevels(source.level, toClip, start, end, (SubLevel) helper.getContaining(source.level, start),
+                (SubLevel) helper.getContaining(clipping.level, clipping.position()));
     }
 
     @Redirect(method = "getEntityHitResult(Lnet/minecraft/world/World;Lnet/minecraft/entity/Entity;Lnet/minecraft/util/math/vector/Vector3d;Lnet/minecraft/util/math/vector/Vector3d;Lnet/minecraft/util/math/AxisAlignedBB;Ljava/util/function/Predicate;)Lnet/minecraft/util/math/EntityRayTraceResult;", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/math/AxisAlignedBB;clip(Lnet/minecraft/util/math/vector/Vector3d;Lnet/minecraft/util/math/vector/Vector3d;)Ljava/util/Optional;"))
     private static Optional<Vector3d> sable$getBoundingBox2(final AxisAlignedBB toClip, final Vector3d start, final Vector3d end, @Local(argsOnly = true) final World level, @Local(ordinal = 2) final Entity clipping) {
         final SableCompanion helper = Sable.HELPER;
-        return sable$getHitPosWithSublevels(level, toClip, start, end, helper.getContaining(level, start), helper.getContaining(clipping.level, clipping.position()));
+        return sable$getHitPosWithSublevels(level, toClip, start, end, (SubLevel) helper.getContaining(level, start),
+                (SubLevel) helper.getContaining(clipping.level, clipping.position()));
     }
 
     @Unique
-    private static @NotNull Optional<Vector3d> sable$getHitPosWithSublevels(final World level, final AxisAlignedBB toClip, Vector3d start, Vector3d end, final SubLevelAccess sourceSubLevel, final SubLevelAccess clippingSubLevel) {
+    private static @NotNull Optional<Vector3d> sable$getHitPosWithSublevels(final World level, final AxisAlignedBB toClip, Vector3d start, Vector3d end, final SubLevel sourceSubLevel, final SubLevel clippingSubLevel) {
         if (sourceSubLevel == clippingSubLevel) {
             return toClip.clip(start, end);
         }

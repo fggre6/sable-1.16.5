@@ -2,23 +2,27 @@ package dev.ryanhcode.sable.mixin.camera.camera_zoom;
 
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.SubLevelHelper;
-import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
+import dev.ryanhcode.sable.companion.SubLevelAccess;
+import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
+import dev.ryanhcode.sable.mixinhelpers.camera.camera_rotation.SableMinecraftTimerProvider;
+import dev.ryanhcode.sable.mixinhelpers.camera.camera_zoom.SableCameraPoseHelper;
 import dev.ryanhcode.sable.mixinhelpers.camera.new_camera_types.SableCameraTypes;
 import dev.ryanhcode.sable.mixinterface.camera.camera_zoom.CameraZoomExtension;
 import dev.ryanhcode.sable.mixinterface.clip_overwrite.ClipContextExtension;
-import dev.ryanhcode.sable.mixinterface.clip_overwrite.LevelPoseProviderExtension;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
-import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.entity.Entity;
-import net.minecraft.world.IBlockReader;
+import net.minecraft.util.math.BlockRayTraceResult;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RayTraceContext;
-import net.minecraft.world.World;
 import net.minecraft.util.math.RayTraceResult;
-import net.minecraft.util.math.vector.Vector3d;import org.joml.Vector3dc;
-import org.joml.Vector3f;
+import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.util.math.vector.Vector3f;
+import net.minecraft.world.IBlockReader;
+import net.minecraft.world.World;
+import org.joml.Vector3dc;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -30,8 +34,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Collection;
+import java.util.Collections;
 
-@Mixin(Camera.class)
+/**
+ * 1.16.5 port of the camera zoom mixin: targets ActiveRenderInfo (1.16.5 Camera),
+ * whose getMaxZoom(double) returns double and whose ray-trace uses
+ * RayTraceContext.BlockMode/FluidMode and Vector3d#distanceTo.
+ */
+@Mixin(ActiveRenderInfo.class)
 public abstract class CameraMixin implements CameraZoomExtension {
 
     @Shadow
@@ -60,20 +70,24 @@ public abstract class CameraMixin implements CameraZoomExtension {
         this.sable$interpolatedZoom = MathHelper.lerp(0.725f, this.sable$interpolatedZoom, this.sable$zoomAmount);
     }
 
-    @Inject(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setPosition(DDD)V", shift = At.Shift.AFTER))
-    private void sable$setup(final IBlockReader blockGetter, final Entity entity, final boolean bl, final boolean bl2, final float f, final CallbackInfo ci) {
+    @Inject(method = "setup", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/ActiveRenderInfo;setPosition(DDD)V", shift = At.Shift.AFTER))
+    private void sable$setup(final IBlockReader blockGetter, final Entity entity,
+                             final boolean detached, final boolean mirror, final float partialTicks,
+                             final CallbackInfo ci) {
         final Minecraft minecraft = Minecraft.getInstance();
 
-        if (minecraft.options.getCameraType() == SableCameraTypes.SUB_LEVEL_VIEW || minecraft.options.getCameraType() == SableCameraTypes.SUB_LEVEL_VIEW_UNLOCKED) {
+        if (minecraft.options.getCameraType() == SableCameraTypes.SUB_LEVEL_VIEW
+                || minecraft.options.getCameraType() == SableCameraTypes.SUB_LEVEL_VIEW_UNLOCKED) {
             final Entity cameraEntity = minecraft.cameraEntity;
+            if (cameraEntity == null) return;
             final Entity vehicle = cameraEntity.getVehicle();
 
             if (vehicle != null) {
-                final SubLevel subLevel = Sable.HELPER.getContaining(minecraft.level, vehicle.position());
+                final SubLevelAccess subLevel = Sable.HELPER.getContaining(minecraft.level, vehicle.position());
 
                 if (subLevel instanceof ClientSubLevel) {
-                    final ClientSubLevel clientSubLevel = (ClientSubLevel) subLevel;
-                    final Vector3dc pos = clientSubLevel.renderPose().position();
+                    final Vector3dc pos = ((ClientSubLevel) subLevel).renderPose().position();
                     this.setPosition(pos.x(), pos.y(), pos.z());
                 }
             }
@@ -81,88 +95,103 @@ public abstract class CameraMixin implements CameraZoomExtension {
     }
 
     @Unique
-    private float sable$clampZoom(final float maxZoom, final SubLevel ignoredSubLevel) {
+    private float sable$clampZoom(final float maxZoom, final SubLevelAccess ignoredSubLevel) {
         float zoom = maxZoom;
 
-        final float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        final float partialTick = SableMinecraftTimerProvider.getPartialTick(Minecraft.getInstance());
 
-        final World level = this.entity.level();
-        final LevelPoseProviderExtension extension = ((LevelPoseProviderExtension) this.level);
-        assert extension != null;
+        final World level = this.entity.level;
+        final boolean pushed = SableCameraPoseHelper.pushRenderPoseSupplier(this.level, partialTick);
 
-        final Collection<SubLevel> ignoredChain = SubLevelHelper.getConnectedChain(ignoredSubLevel);
+        final Collection<SubLevel> ignoredChain = ignoredSubLevel instanceof SubLevel
+                ? SubLevelHelper.getConnectedChain((SubLevel) ignoredSubLevel)
+                : Collections.<SubLevel>emptyList();
 
-        extension.sable$pushPoseSupplier((subLevel) -> ((ClientSubLevel) subLevel).renderPose(partialTick));
+        try {
+            for (int i = 0; i < 8; i++) {
+                final float offsetX = (float) ((i & 1) * 2 - 1) * 0.1F;
+                final float offsetY = (float) ((i >> 1 & 1) * 2 - 1) * 0.1F;
+                final float offsetZ = (float) ((i >> 2 & 1) * 2 - 1) * 0.1F;
 
-        for (int i = 0; i < 8; i++) {
-            final float offsetX = (float) ((i & 1) * 2 - 1);
-            final float offsetY = (float) ((i >> 1 & 1) * 2 - 1);
-            final float offsetZ = (float) ((i >> 2 & 1) * 2 - 1);
+                final Vector3d vec3 = this.position.add(offsetX, offsetY, offsetZ);
+                final Vector3d vec32 = new Vector3d(
+                        this.position.x - this.forwards.x() * zoom + offsetX,
+                        this.position.y - this.forwards.y() * zoom + offsetY,
+                        this.position.z - this.forwards.z() * zoom + offsetZ);
 
-            final Vector3d vec3 = this.position.add(offsetX * 0.1F, offsetY * 0.1F, offsetZ * 0.1F);
-            final Vector3d vec32 = vec3.add(new Vector3d(this.forwards).scale(-zoom));
+                final RayTraceContext clipContext = new RayTraceContext(vec3, vec32,
+                        RayTraceContext.BlockMode.VISUAL, RayTraceContext.FluidMode.NONE, this.entity);
+                if (clipContext instanceof ClipContextExtension) {
+                    ((ClipContextExtension) clipContext).sable$setSubLevelIgnoring(ignoredChain::contains);
+                }
+                final BlockRayTraceResult hitResult = this.level.clip(clipContext);
 
-            final RayTraceContext clipContext = new RayTraceContext(vec3, vec32, RayTraceContext.Block.VISUAL, RayTraceContext.Fluid.NONE, this.entity);
-            ((ClipContextExtension) clipContext).sable$setSubLevelIgnoring(ignoredChain::contains);
-            final RayTraceResult hitResult = this.level.clip(clipContext);
-
-            if (hitResult.getType() != RayTraceResult.Type.MISS) {
-                final float l = (float) Sable.HELPER.distanceSquaredWithSubLevels(level, hitResult.getLocation(), this.position);
-                if (l < MathHelper.square(zoom)) {
-                    zoom = MathHelper.sqrt(l);
+                if (hitResult.getType() != RayTraceResult.Type.MISS) {
+                    final float l = (float) Sable.HELPER.distanceSquaredWithSubLevels(
+                            level, hitResult.getLocation(), this.position);
+                    if (l < MathHelper.square(zoom)) {
+                        zoom = MathHelper.sqrt(l);
+                    }
                 }
             }
+        } finally {
+            SableCameraPoseHelper.popPoseSupplier(this.level, pushed);
         }
-
-        extension.sable$popPoseSupplier();
 
         return zoom;
     }
 
     @Inject(method = "getMaxZoom", at = @At(value = "HEAD"), cancellable = true)
-    private void sable$getMaxZoomHead(final float f, final CallbackInfoReturnable<Float> cir) {
+    private void sable$getMaxZoomHead(final double f, final CallbackInfoReturnable<Double> cir) {
         final Minecraft minecraft = Minecraft.getInstance();
 
-        if (minecraft.options.getCameraType() == SableCameraTypes.SUB_LEVEL_VIEW || minecraft.options.getCameraType() == SableCameraTypes.SUB_LEVEL_VIEW_UNLOCKED) {
+        if (minecraft.options.getCameraType() == SableCameraTypes.SUB_LEVEL_VIEW
+                || minecraft.options.getCameraType() == SableCameraTypes.SUB_LEVEL_VIEW_UNLOCKED) {
             final Entity cameraEntity = minecraft.cameraEntity;
-            final Entity vehicle = cameraEntity.getVehicle();
+            final Entity vehicle = cameraEntity == null ? null : cameraEntity.getVehicle();
 
-            final boolean isTypeValid = vehicle != null;
-            if (isTypeValid) {
-                final SubLevel subLevel = Sable.HELPER.getContaining(minecraft.level, vehicle.position());
+            if (vehicle != null) {
+                final SubLevelAccess subLevel = Sable.HELPER.getContaining(minecraft.level, vehicle.position());
 
                 if (subLevel != null) {
-                    final float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
-                    final float zoomAmount = MathHelper.lerp(partialTick, this.sable$lastInterpolatedZoom, this.sable$interpolatedZoom);
+                    final float partialTick = SableMinecraftTimerProvider.getPartialTick(minecraft);
+                    final float zoomAmount = MathHelper.lerp(partialTick,
+                            this.sable$lastInterpolatedZoom, this.sable$interpolatedZoom);
 
-                    final BoundingBox3ic boundingBox = subLevel.getPlot().getBoundingBox();
-                    final Vector3d extents = new Vector3d(boundingBox.maxX() - boundingBox.minX(), boundingBox.maxY() - boundingBox.minY(), boundingBox.maxZ() - boundingBox.minZ());
+                    final BoundingBox3dc boundingBox = subLevel.boundingBox();
+                    final Vector3d extents = new Vector3d(
+                            boundingBox.maxX() - boundingBox.minX(),
+                            boundingBox.maxY() - boundingBox.minY(),
+                            boundingBox.maxZ() - boundingBox.minZ());
                     final double maxDist = extents.scale(0.5).length();
-                    final float desiredDistance = (float) Math.max(f, maxDist) * (1.75f + zoomAmount);
-                    cir.setReturnValue(this.sable$clampZoom(desiredDistance, subLevel));
+                    final double desiredDistance = Math.max(f, maxDist) * (1.75f + zoomAmount);
+                    cir.setReturnValue((double) this.sable$clampZoom((float) desiredDistance, subLevel));
                     this.sable$pushed = false;
                     return;
                 }
             }
         }
 
-        final LevelPoseProviderExtension extension = ((LevelPoseProviderExtension) minecraft.level);
-        assert extension != null;
-        extension.sable$pushPoseSupplier((subLevel) -> ((ClientSubLevel) subLevel).renderPose(minecraft.getTimer().getGameTimeDeltaPartialTick(false)));
-        this.sable$pushed = true;
+        final float partialTick = SableMinecraftTimerProvider.getPartialTick(minecraft);
+        this.sable$pushed = SableCameraPoseHelper.pushRenderPoseSupplier(minecraft.level, partialTick);
     }
 
-    @Redirect(method = "getMaxZoom", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vector3d;distanceToSqr(Lnet/minecraft/world/phys/Vector3d;)D"))
+    /**
+     * Vanilla 1.16.5 uses Vector3d#distanceTo(Vector3d) (linear distance) here,
+     * while upstream 1.21 uses distanceToSqr; convert the squared sub-level-aware
+     * distance back to a linear distance so the vanilla comparison against zoom stays valid.
+     */
+    @Redirect(method = "getMaxZoom", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/util/math/vector/Vector3d;distanceTo(Lnet/minecraft/util/math/vector/Vector3d;)D"))
     private double sable$getMaxZoom(final Vector3d instance, final Vector3d vec3) {
-        return Sable.HELPER.distanceSquaredWithSubLevels((World) this.level, instance, vec3);
+        final World level = this.level instanceof World ? (World) this.level : Minecraft.getInstance().level;
+        return Math.sqrt(Sable.HELPER.distanceSquaredWithSubLevels(level, instance, vec3));
     }
 
     @Inject(method = "getMaxZoom", at = @At(value = "RETURN"))
-    private void sable$getMaxZoomTail(final float f, final CallbackInfoReturnable<Float> cir) {
+    private void sable$getMaxZoomTail(final double f, final CallbackInfoReturnable<Double> cir) {
         if (this.sable$pushed) {
-            final LevelPoseProviderExtension extension = ((LevelPoseProviderExtension) Minecraft.getInstance().level);
-            assert extension != null;
-            extension.sable$popPoseSupplier();
+            SableCameraPoseHelper.popPoseSupplier(Minecraft.getInstance().level, true);
             this.sable$pushed = false;
         }
     }

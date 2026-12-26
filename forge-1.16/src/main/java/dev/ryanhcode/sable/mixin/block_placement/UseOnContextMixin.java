@@ -38,11 +38,11 @@ public abstract class UseOnContextMixin {
     private void sable$getHorizontalDirection(final CallbackInfoReturnable<Direction> cir) {
         if (this.player == null) return;
 
-        final SubLevel subLevel = Sable.HELPER.getContaining(this.level, this.getClickedPos());
+        final SubLevel subLevel = (SubLevel) Sable.HELPER.getContaining(this.level, this.getClickedPos());
 
         if (subLevel != null) {
             SubLevelHelper.pushEntityLocal(subLevel, this.player);
-            final Direction dir = this.player.getHorizontalFacing();
+            final Direction dir = this.player.getDirection();
             SubLevelHelper.popEntityLocal(subLevel, this.player);
             cir.setReturnValue(dir);
         }
@@ -52,11 +52,11 @@ public abstract class UseOnContextMixin {
     private void sable$getRotation(final CallbackInfoReturnable<Float> cir) {
         if (this.player == null) return;
 
-        final SubLevel subLevel = Sable.HELPER.getContaining(this.level, this.getClickedPos());
+        final SubLevel subLevel = (SubLevel) Sable.HELPER.getContaining(this.level, this.getClickedPos());
 
         if (subLevel != null) {
             SubLevelHelper.pushEntityLocal(subLevel, this.player);
-            final float yRot = this.player.rotationYaw;
+            final float yRot = this.player.yRot;
             SubLevelHelper.popEntityLocal(subLevel, this.player);
             cir.setReturnValue(yRot);
         }

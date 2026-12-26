@@ -2,15 +2,30 @@ package dev.ryanhcode.sable.mixin.clip_overwrite;
 
 import dev.ryanhcode.sable.mixinterface.clip_overwrite.ClipContextExtension;
 import dev.ryanhcode.sable.sublevel.SubLevel;
+import net.minecraft.entity.Entity;
 import net.minecraft.util.math.RayTraceContext;
+import net.minecraft.util.math.shapes.EntitySelectionContext;
+import net.minecraft.util.math.shapes.ISelectionContext;
+import net.minecraft.util.math.vector.Vector3d;
 import org.jetbrains.annotations.Nullable;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 
 import java.util.function.Predicate;
 
 @Mixin(RayTraceContext.class)
 public class ClipContextMixin implements ClipContextExtension {
+
+    @Shadow @Final
+    private RayTraceContext.BlockMode block;
+
+    @Shadow @Final
+    private RayTraceContext.FluidMode fluid;
+
+    @Shadow @Final
+    private ISelectionContext collisionContext;
 
     @Unique
     @Nullable
@@ -64,5 +79,15 @@ public class ClipContextMixin implements ClipContextExtension {
     @Override
     public boolean sable$doNotProject() {
         return this.sable$doNotProject;
+    }
+
+    @Override
+    public RayTraceContext sable$withEndpoints(final Vector3d from, final Vector3d to) {
+        // ISelectionContext.of(entity) constructs an EntitySelectionContext in 1.16.5, so we can
+        // recover the originating entity and rebuild the context with identical block/fluid modes
+        // and collision context without accessing the private final fields of a new instance.
+        final Entity entity = this.collisionContext instanceof EntitySelectionContext
+                ? ((EntitySelectionContext) this.collisionContext).getEntity() : null;
+        return new RayTraceContext(from, to, this.block, this.fluid, entity);
     }
 }

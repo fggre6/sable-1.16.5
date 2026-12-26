@@ -9,8 +9,6 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import dev.ryanhcode.sable.api.command.SableCommandHelper;
 import dev.ryanhcode.sable.api.command.SubLevelArgumentType;
-import dev.ryanhcode.sable.api.physics.constraint.PhysicsConstraintHandle;
-import dev.ryanhcode.sable.api.physics.constraint.RotaryConstraintConfiguration;
 import dev.ryanhcode.sable.api.physics.object.rope.RopeHandle;
 import dev.ryanhcode.sable.api.physics.object.rope.RopePhysicsObject;
 import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
@@ -22,6 +20,7 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.plot.EmbeddedPlotLevelAccessor;
 import dev.ryanhcode.sable.sublevel.plot.LevelPlot;
+import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
 import dev.ryanhcode.sable.sublevel.plot.ServerLevelPlot;
 import dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem;
 import dev.ryanhcode.sable.util.SchematicLoader;
@@ -32,13 +31,11 @@ import net.minecraft.command.ISuggestionProvider;
 import net.minecraft.command.arguments.BlockStateArgument;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.Direction;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.StringTextComponent;
 import net.minecraft.util.text.TranslationTextComponent;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.server.ServerWorld;
-import java.util.Random;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.block.Blocks;
 import net.minecraft.util.Mirror;
@@ -47,7 +44,7 @@ import net.minecraft.block.BlockState;
 import net.minecraft.util.math.MutableBoundingBox;
 import net.minecraft.world.gen.feature.template.PlacementSettings;
 import net.minecraft.world.gen.feature.template.Template;
-import net.minecraft.util.math.vector.Vector3d;import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Quaterniond;
 
 import java.util.Collection;
@@ -141,6 +138,14 @@ public class SableSpawnCommands {
         return builder;
     }
 
+    /**
+     * 1.16.5 port: LevelPlot#getEmbeddedLevelAccessor() is commented out in this build,
+     * so construct the (available) EmbeddedPlotLevelAccessor directly.
+     */
+    private static EmbeddedPlotLevelAccessor accessor(final LevelPlot plot) {
+        return new EmbeddedPlotLevelAccessor(plot);
+    }
+
     private static int spawnJenga(final CommandContext<CommandSource> ctx, @Nullable final String name) throws CommandSyntaxException {
         final CommandSource source = ctx.getSource();
         final SubLevelContainer container = SableCommandHelper.requireSubLevelContainer(ctx);
@@ -170,8 +175,8 @@ public class SableSpawnCommands {
                 plot.newEmptyChunk(center);
 
 
-                final EmbeddedPlotLevelAccessor accessor = plot.getEmbeddedLevelAccessor();
-                accessor.setBlock(BlockPos.ZERO, Blocks.SPRUCE_PLANKS.defaultBlockState(), 3);
+                final EmbeddedPlotLevelAccessor plotAccessor = accessor(plot);
+                plotAccessor.setBlock(BlockPos.ZERO, Blocks.SPRUCE_PLANKS.defaultBlockState(), 3, 512);
                 for (int block = -1; block <= 1; block++) {
                     final BlockPos blockPos = BlockPos.ZERO.relative(Direction.get(Direction.AxisDirection.POSITIVE, perpendicular), block);
 
@@ -181,7 +186,7 @@ public class SableSpawnCommands {
                         state = Blocks.SPRUCE_PLANKS.defaultBlockState();
                     }
 
-                    accessor.setBlock(blockPos, state, 3);
+                    plotAccessor.setBlock(blockPos, state, 3, 512);
                 }
                 subLevel.logicalPose().position().set(positionBackup);
                 subLevel.updateLastPose();
@@ -200,19 +205,46 @@ public class SableSpawnCommands {
         final BoundingBox3dc worldBounds = toClone.boundingBox();
         final double height = worldBounds.maxY() - worldBounds.minY();
 
-        final CompoundNBT tag = toClone.getPlot().save();
-
         final ServerSubLevel subLevel = (ServerSubLevel) plotContainer.allocateNewSubLevel(
                 new Pose3d(
                         toClone.logicalPose().position().add(0, height * 1.2 + 2, 0, new org.joml.Vector3d()),
                         new Quaterniond(), new org.joml.Vector3d(0), new org.joml.Vector3d(1)
                 )
         );
+        final LevelPlot sourcePlot = toClone.getPlot();
         final ServerLevelPlot plot = subLevel.getPlot();
-        plot.load(tag);
         subLevel.updateLastPose();
         if (name != null) {
             subLevel.setName(name);
+        }
+
+        // 1.16.5: ServerLevelPlot.save()/load() are not available; copy loaded chunk blocks instead.
+        final EmbeddedPlotLevelAccessor sourceAccessor = accessor(sourcePlot);
+        final EmbeddedPlotLevelAccessor targetAccessor = accessor(plot);
+        final ChunkPos sourceCenter = sourcePlot.getCenterChunk();
+        final ChunkPos targetCenter = plot.getCenterChunk();
+        final BlockPos sourceCenterBlock = sourcePlot.getCenterBlock();
+        if (sourcePlot.getLoadedChunks().isEmpty()) {
+            plot.newEmptyChunk(targetCenter);
+        }
+        for (final PlotChunkHolder holder : sourcePlot.getLoadedChunks()) {
+            final int dx = holder.getPos().x - sourceCenter.x;
+            final int dz = holder.getPos().z - sourceCenter.z;
+            plot.newEmptyChunk(new ChunkPos(targetCenter.x + dx, targetCenter.z + dz));
+
+            final int baseX = (holder.getPos().x << 4) - sourceCenterBlock.getX();
+            final int baseZ = (holder.getPos().z << 4) - sourceCenterBlock.getZ();
+            for (int x = 0; x < 16; x++) {
+                for (int z = 0; z < 16; z++) {
+                    for (int y = 0; y < 256; y++) {
+                        final BlockPos local = new BlockPos(baseX + x, y - sourceCenterBlock.getY(), baseZ + z);
+                        final BlockState state = sourceAccessor.getBlockState(local);
+                        if (!state.isAir()) {
+                            targetAccessor.setBlock(local, state, 3, 512);
+                        }
+                    }
+                }
+            }
         }
 
         source.sendSuccess(new TranslationTextComponent("commands.sable.spawn.clone.success"), false);
@@ -224,8 +256,7 @@ public class SableSpawnCommands {
 
         final SubLevelContainer plotContainer = SableCommandHelper.requireSubLevelContainer(ctx);
 
-        org.joml.Vector3d playerPos = JOMLConversion.toJOML(source.getPosition());
-        playerPos = JOMLConversion.atCenterOf(new BlockPos(source.getPosition()));
+        final org.joml.Vector3d playerPos = JOMLConversion.atCenterOf(new BlockPos(source.getPosition()));
 
         final Pose3d pose = new Pose3d();
         pose.position().set(playerPos.x, playerPos.y, playerPos.z);
@@ -245,13 +276,14 @@ public class SableSpawnCommands {
             }
         }
 
-        final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        final EmbeddedPlotLevelAccessor plotAccessor = accessor(plot);
+        final BlockPos.Mutable pos = new BlockPos.Mutable();
         for (int x = -radius; x <= radius; x++) {
             for (int z = -radius; z <= radius; z++) {
                 for (int y = -radius; y <= radius; y++) {
                     pos.set(x, y, z);
                     if (pos.distSqr(BlockPos.ZERO) <= radius * radius) {
-                        plot.getEmbeddedLevelAccessor().setBlock(pos, material, 3);
+                        plotAccessor.setBlock(pos, material, 3, 512);
                     }
                 }
             }
@@ -287,11 +319,11 @@ public class SableSpawnCommands {
 
         final MutableBoundingBox bounds = template.getBoundingBox(BlockPos.ZERO, Rotation.NONE, BlockPos.ZERO, Mirror.NONE);
 
-        final int minChunkX = bounds.minX() >> 4;
-        final int minChunkZ = bounds.minZ() >> 4;
+        final int minChunkX = bounds.x0 >> 4;
+        final int minChunkZ = bounds.z0 >> 4;
 
-        final int maxChunkX = bounds.maxX() >> 4;
-        final int maxChunkZ = bounds.maxZ() >> 4;
+        final int maxChunkX = bounds.x1 >> 4;
+        final int maxChunkZ = bounds.z1 >> 4;
 
         for (int x = minChunkX; x <= maxChunkX; x++) {
             for (int z = minChunkZ; z <= maxChunkZ; z++) {
@@ -299,8 +331,12 @@ public class SableSpawnCommands {
             }
         }
 
-        final EmbeddedPlotLevelAccessor embedded = plot.getEmbeddedLevelAccessor();
-        template.placeInWorld(embedded, BlockPos.ZERO, BlockPos.ZERO, new PlacementSettings(), new Random(), 3);
+        final EmbeddedPlotLevelAccessor embedded = accessor(plot);
+        // 1.16.5: EmbeddedPlotLevelAccessor does not implement IServerWorld, place blocks directly.
+        final PlacementSettings placementSettings = new PlacementSettings();
+        for (final Template.BlockInfo info : template.filterBlocks(BlockPos.ZERO, placementSettings, null)) {
+            embedded.setBlock(info.pos, info.state, 3, 512);
+        }
         sublevel.updateLastPose();
         sublevel.logicalPose().position().set(spawnPos.x, spawnPos.y, spawnPos.z);
 
@@ -322,8 +358,13 @@ public class SableSpawnCommands {
         }
 
         final RopePhysicsObject object = new RopePhysicsObject(points, 0.25);
-        system.addObject(object);
-        object.setAttachment(RopeHandle.AttachmentPoint.START, playerPos, null);
+        try {
+            final RopeHandle handle = system.getPipeline().addRope(object);
+            handle.setAttachment(RopeHandle.AttachmentPoint.START, playerPos, null);
+        } catch (final UnsupportedOperationException e) {
+            source.sendFailure(new StringTextComponent("rope_test is not supported by the current physics pipeline"));
+            return 0;
+        }
 
         source.sendSuccess(new TranslationTextComponent("commands.sable.spawn.success", "rope_test"), false);
         return 1;
@@ -331,44 +372,9 @@ public class SableSpawnCommands {
 
 
     private static int executeSpawnJointTestCommand(final CommandContext<CommandSource> ctx) throws CommandSyntaxException {
-        final CommandSource source = ctx.getSource();
-
-        final ServerSubLevelContainer plotContainer = SableCommandHelper.requireSubLevelContainer(ctx);
-
-        final org.joml.Vector3d playerPos = JOMLConversion.atCenterOf(new BlockPos(source.getPosition()));
-
-        final Pose3d pose1 = new Pose3d();
-        pose1.position().set(playerPos.x, playerPos.y, playerPos.z);
-
-        final Pose3d pose2 = new Pose3d();
-        pose2.position().set(playerPos.x, playerPos.y + 1.0, playerPos.z);
-
-        final ServerSubLevel subLevelA = (ServerSubLevel) plotContainer.allocateNewSubLevel(pose1);
-        final ServerSubLevel subLevelB = (ServerSubLevel) plotContainer.allocateNewSubLevel(pose2);
-
-        final LevelPlot plotA = subLevelA.getPlot();
-        final LevelPlot plotB = subLevelB.getPlot();
-
-        plotA.newEmptyChunk(plotA.getCenterChunk());
-        plotA.getEmbeddedLevelAccessor().setBlock(BlockPos.ZERO, Blocks.STONE.defaultBlockState(), 3);
-
-        plotB.newEmptyChunk(plotB.getCenterChunk());
-        plotB.getEmbeddedLevelAccessor().setBlock(BlockPos.ZERO, Blocks.STONE.defaultBlockState(), 3);
-
-        final RotaryConstraintConfiguration config = new RotaryConstraintConfiguration(
-                JOMLConversion.atBottomCenterOf(plotA.getCenterBlock().above().above()),
-                JOMLConversion.atBottomCenterOf(plotB.getCenterBlock()),
-                JOMLConversion.atLowerCornerOf(Direction.UP.getNormal()),
-                JOMLConversion.atLowerCornerOf(Direction.UP.getNormal())
-        );
-//        final FreeConstraintConfiguration config = new FreeConstraintConfiguration();
-
-        final PhysicsConstraintHandle handle = SableCommandHelper.requireSubLevelPhysicsSystem(plotContainer)
-                .getPipeline().addConstraint(subLevelA, subLevelB, config);
-
-        handle.setContactsEnabled(false);
-        source.sendSuccess(() -> ITextComponent.translatable("commands.sable.spawn.success", "joint_test"), false);
-        return 1;
+        // 1.16.5 port downgrade: PhysicsPipeline does not provide addConstraint yet.
+        ctx.getSource().sendFailure(new StringTextComponent("joint_test is not available in this 1.16.5 build"));
+        return 0;
     }
 
     private static int spawnSlopeTest(final CommandContext<CommandSource> ctx, final @Nullable String name) throws CommandSyntaxException {
@@ -376,7 +382,7 @@ public class SableSpawnCommands {
 
         final ServerSubLevelContainer plotContainer = SableCommandHelper.requireSubLevelContainer(ctx);
 
-        final org.joml.Vector3d playerPos = org.joml.Vector3d.atCenterOf(BlockPos.containing(source.getPosition()));
+        final org.joml.Vector3d playerPos = JOMLConversion.atCenterOf(new BlockPos(source.getPosition()));
 
         final int gridSize = 9;
         final double yawRange = Math.toRadians(90.0);
@@ -400,7 +406,7 @@ public class SableSpawnCommands {
 
                     for (int lx = -rad; lx < rad; lx ++)  {
                         for (int lz = -rad; lz < rad; lz++) {
-                            plotA.getEmbeddedLevelAccessor().setBlock(new BlockPos(lx, 0, lz), block, 3);
+                            accessor(plotA).setBlock(new BlockPos(lx, 0, lz), block, 3, 512);
                         }
                     }
 
@@ -413,7 +419,7 @@ public class SableSpawnCommands {
                     SableCommandHelper.requireSubLevelPhysicsPipeline(ctx).teleport(subLevel, pos, orientation);
                 }
         }
-        source.sendSuccess(() -> ITextComponent.translatable("commands.sable.spawn.success", "slope_test"), false);
+        source.sendSuccess(new TranslationTextComponent("commands.sable.spawn.success", "slope_test"), false);
         return 1;
     }
 
@@ -422,7 +428,7 @@ public class SableSpawnCommands {
 
         final SubLevelContainer plotContainer = SableCommandHelper.requireSubLevelContainer(ctx);
 
-        final org.joml.Vector3d playerPos = source.getPosition();
+        final org.joml.Vector3d playerPos = JOMLConversion.toJOML(source.getPosition());
 
         final int sideLength = IntegerArgumentType.getInteger(ctx, "sideLength");
 
@@ -447,11 +453,11 @@ public class SableSpawnCommands {
             final ChunkPos center = plot.getCenterChunk();
             plot.newEmptyChunk(center);
 
-            plot.getEmbeddedLevelAccessor().setBlock(BlockPos.ZERO, material, 3);
+            accessor(plot).setBlock(BlockPos.ZERO, material, 3, 512);
             subLevel.updateLastPose();
         }
 
-        source.sendSuccess(() -> ITextComponent.translatable("commands.sable.spawn.success", "grid"), false);
+        source.sendSuccess(new TranslationTextComponent("commands.sable.spawn.success", "grid"), false);
         return 1;
     }
 
@@ -460,7 +466,7 @@ public class SableSpawnCommands {
 
         final SubLevelContainer plotContainer = SableCommandHelper.requireSubLevelContainer(ctx);
 
-        final org.joml.Vector3d playerPos = source.getPosition();
+        final org.joml.Vector3d playerPos = JOMLConversion.toJOML(source.getPosition());
 
         final Pose3d pose = new Pose3d();
         pose.position().set(playerPos.x, playerPos.y, playerPos.z);
@@ -472,10 +478,10 @@ public class SableSpawnCommands {
         final ChunkPos center = plot.getCenterChunk();
         plot.newEmptyChunk(center);
 
-        plot.getEmbeddedLevelAccessor().setBlock(BlockPos.ZERO, material, 3);
+        accessor(plot).setBlock(BlockPos.ZERO, material, 3, 512);
         subLevel.updateLastPose();
 
-        source.sendSuccess(() -> ITextComponent.translatable("commands.sable.spawn.success", "block"), false);
+        source.sendSuccess(new TranslationTextComponent("commands.sable.spawn.success", "block"), false);
         return 1;
     }
 
@@ -484,7 +490,7 @@ public class SableSpawnCommands {
 
         final SubLevelContainer plotContainer = SableCommandHelper.requireSubLevelContainer(ctx);
 
-        final org.joml.Vector3d playerPos = source.getPosition();
+        final org.joml.Vector3d playerPos = JOMLConversion.toJOML(source.getPosition());
 
         final Pose3d pose = new Pose3d();
         pose.position().set(playerPos.x, playerPos.y, playerPos.z);
@@ -504,7 +510,7 @@ public class SableSpawnCommands {
         }
         for (int x = -size; x <= size; x++) {
             for (int z = -size; z <= size; z++) {
-                plot.getEmbeddedLevelAccessor().setBlock(new BlockPos(x, 0, z), material, 2);
+                accessor(plot).setBlock(new BlockPos(x, 0, z), material, 2, 512);
             }
         }
         subLevel.updateLastPose();
@@ -514,7 +520,7 @@ public class SableSpawnCommands {
                 pose.orientation()
         );
 
-        source.sendSuccess(() -> ITextComponent.translatable("commands.sable.spawn.success", "platform"), false);
+        source.sendSuccess(new TranslationTextComponent("commands.sable.spawn.success", "platform"), false);
         return 1;
     }
 

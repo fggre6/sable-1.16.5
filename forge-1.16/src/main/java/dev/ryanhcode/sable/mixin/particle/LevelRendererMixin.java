@@ -1,10 +1,10 @@
 package dev.ryanhcode.sable.mixin.particle;
 
 import dev.ryanhcode.sable.Sable;
-import dev.ryanhcode.sable.api.SubLevelHelper;
-import net.minecraft.client.world.ClientWorld;
 import net.minecraft.client.renderer.WorldRenderer;
-import net.minecraft.util.math.vector.Vector3d;import org.jetbrains.annotations.Nullable;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.util.math.vector.Vector3d;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;

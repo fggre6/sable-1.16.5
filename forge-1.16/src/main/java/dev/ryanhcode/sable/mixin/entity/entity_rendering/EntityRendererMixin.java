@@ -10,16 +10,21 @@ import dev.ryanhcode.sable.sublevel.plot.LevelPlot;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.culling.ClippingHelper;
-import net.minecraft.client.renderer.entity.EntityRendererManager;
 import net.minecraft.client.renderer.entity.EntityRenderer;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.Direction;
+import net.minecraft.client.renderer.entity.EntityRendererManager;
 import net.minecraft.entity.Entity;
-import net.minecraft.world.World;
-import net.minecraft.world.LightType;
+import net.minecraft.util.Direction;
 import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.util.math.vector.Vector3d;import org.joml.Vector3dc;
-import org.spongepowered.asm.mixin.*;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.world.LightType;
+import net.minecraft.world.World;
+import org.joml.Vector3dc;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -33,15 +38,17 @@ public abstract class EntityRendererMixin {
     protected EntityRendererManager entityRenderDispatcher;
 
     @ModifyReturnValue(method = "getPackedLightCoords", at = @At("RETURN"))
-    public final int getPackedLightCoords(final int original, final Entity arg, final float f) {
-        final org.joml.Vector3d lightProbeOffset = arg.getLightProbePosition(f).subtract(arg.getEyePosition(f));
-        final org.joml.Vector3d lightProbePosition = JOMLConversion.toJOML(Sable.HELPER.getEyePositionInterpolated(arg, f)).add(lightProbeOffset.x, lightProbeOffset.y, lightProbeOffset.z);
-        final BlockPos blockpos = BlockPos.containing(lightProbePosition.x, lightProbePosition.y, lightProbePosition.z);
-        return LightTexture.pack(sable$getSubLevelAccountedBlockLight(original, arg.level(), LightType.BLOCK, blockpos, lightProbePosition),
-                sable$getSubLevelAccountedSkyLight(original, arg.level(), LightType.SKY, blockpos, lightProbePosition));
+    public final int sable$getPackedLightCoords(final int original, final Entity arg, final float f) {
+        final org.joml.Vector3d lightProbeOffset = JOMLConversion.toJOML(arg.getLightProbePosition(f).subtract(arg.getEyePosition(f)));
+        final org.joml.Vector3d lightProbePosition = Sable.HELPER.getEyePositionInterpolated(arg, f)
+                .add(lightProbeOffset.x, lightProbeOffset.y, lightProbeOffset.z);
+        final BlockPos blockpos = new BlockPos(lightProbePosition.x, lightProbePosition.y, lightProbePosition.z);
+        return LightTexture.pack(
+                sable$getSubLevelAccountedBlockLight(original, arg.level, LightType.BLOCK, blockpos, lightProbePosition),
+                sable$getSubLevelAccountedSkyLight(original, arg.level, LightType.SKY, blockpos, lightProbePosition));
     }
 
-    @Redirect(method = "getSkyLightLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/World;getBrightness(Lnet/minecraft/world/level/LightType;Lnet/minecraft/core/BlockPos;)I"))
+    @Redirect(method = "getSkyLightLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/World;getBrightness(Lnet/minecraft/world/LightType;Lnet/minecraft/util/math/BlockPos;)I"))
     private int sable$getSkyLightLevel(final World instance, final LightType lightLayer, final BlockPos blockPos) {
         return sable$getSubLevelAccountedSkyLight(-1, instance, lightLayer, blockPos, JOMLConversion.atCenterOf(blockPos));
     }
@@ -88,7 +95,7 @@ public abstract class EntityRendererMixin {
         return baseBrightness;
     }
 
-    @Redirect(method = "getBlockLightLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/World;getBrightness(Lnet/minecraft/world/level/LightType;Lnet/minecraft/core/BlockPos;)I"))
+    @Redirect(method = "getBlockLightLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/World;getBrightness(Lnet/minecraft/world/LightType;Lnet/minecraft/util/math/BlockPos;)I"))
     private int sable$getBlockLightLevel(final World instance, final LightType lightLayer, final BlockPos blockPos) {
         return sable$getSubLevelAccountedBlockLight(-1, instance, lightLayer, blockPos, JOMLConversion.atCenterOf(blockPos));
     }
@@ -110,20 +117,19 @@ public abstract class EntityRendererMixin {
     }
 
     @Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true)
-    private <E extends Entity> void sable$shouldRender(final E entity, final ClippingHelper frustum, final double pCamX, final double pCamY, final double pCamZ, final CallbackInfoReturnable<Boolean> cir) {
+    private void sable$shouldRender(final Entity entity, final ClippingHelper frustum, final double pCamX, final double pCamY, final double pCamZ, final CallbackInfoReturnable<Boolean> cir) {
         if (entity.noCulling) {
             cir.setReturnValue(true);
             return;
         }
 
-        final ClientSubLevel subLevel = Sable.HELPER.getContainingClient(entity);
+        final ClientSubLevel subLevel = (ClientSubLevel) Sable.HELPER.getContaining(entity);
 
         if (subLevel != null) {
-            final org.joml.Vector3d globalPos = subLevel.renderPose().transformPosition(entity.position());
+            final org.joml.Vector3d globalPos = subLevel.renderPose().transformPosition(JOMLConversion.toJOML(entity.position()));
             final AxisAlignedBB aabb = new AxisAlignedBB(globalPos.x - 2.0D, globalPos.y - 2.0D, globalPos.z - 2.0D, globalPos.x + 2.0D, globalPos.y + 2.0D, globalPos.z + 2.0D);
 
             cir.setReturnValue(frustum.isVisible(aabb));
-
             return;
         }
 
@@ -131,23 +137,19 @@ public abstract class EntityRendererMixin {
         final SubLevel trackingSubLevel = Sable.HELPER.getTrackingSubLevel(entity);
 
         if (trackingSubLevel != null) {
-            final float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+            final float pt = MathHelper.clamp(Minecraft.getInstance().getDeltaFrameTime(), 0.0F, 1.0F);
             final org.joml.Vector3d positionInterpolated = Sable.HELPER.getEyePositionInterpolated(entity, pt)
                     .subtract(0.0, entity.getEyeHeight(), 0.0);
-
 
             AxisAlignedBB aABB = entity.getBoundingBoxForCulling().inflate(0.5);
             if (aABB.hasNaN() || aABB.getSize() == 0.0) {
                 aABB = new AxisAlignedBB(entity.getX() - 2.0, entity.getY() - 2.0, entity.getZ() - 2.0, entity.getX() + 2.0, entity.getY() + 2.0, entity.getZ() + 2.0);
             }
 
-            aABB = aABB.move(positionInterpolated.subtract(entity.position()));
+            final Vector3d offset = JOMLConversion.toMojang(positionInterpolated.subtract(entity.getX(), entity.getY(), entity.getZ()));
+            aABB = aABB.move(offset);
 
-            if (frustum.isVisible(aABB)) {
-                cir.setReturnValue(true);
-            } else {
-                cir.setReturnValue(false);
-            }
+            cir.setReturnValue(frustum.isVisible(aABB));
         }
     }
 }

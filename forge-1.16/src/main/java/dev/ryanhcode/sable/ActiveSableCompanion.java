@@ -13,6 +13,7 @@ import dev.ryanhcode.sable.companion.math.Pose3dc;
 import dev.ryanhcode.sable.mixinterface.clip_overwrite.LevelPoseProviderExtension;
 import dev.ryanhcode.sable.mixinterface.entity.entity_sublevel_collision.EntityMovementExtension;
 import dev.ryanhcode.sable.mixinterface.plot.SubLevelContainerHolder;
+import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.plot.LevelPlot;
@@ -404,8 +405,26 @@ public class ActiveSableCompanion implements SableCompanion {
 
     @Override
     public @NotNull org.joml.Vector3d getEyePositionInterpolated(final Entity entity, final float partialTicks) {
-        // ClientSubLevel not ported in 1.16.5 - use default eye position
-        return JOMLConversion.toJOML(entity.getEyePosition(partialTicks));
+        // Match the render/logical pose semantics used by the main chain so pick rays
+        // start from the entity's eye in the same coordinate space as rendered sublevels.
+        final SubLevel trackingSubLevel = this.getTrackingOrVehicleSubLevel(entity);
+
+        if (trackingSubLevel instanceof ClientSubLevel) {
+            final ClientSubLevel clientSubLevel = (ClientSubLevel) trackingSubLevel;
+            final org.joml.Vector3d startPos = new org.joml.Vector3d(entity.xo, entity.yo + entity.getEyeHeight(), entity.zo);
+            final org.joml.Vector3d endPos = new org.joml.Vector3d(entity.getX(), entity.getY() + entity.getEyeHeight(), entity.getZ());
+
+            final Pose3dc renderPose = clientSubLevel.renderPose(partialTicks);
+            clientSubLevel.lastPose().transformPositionInverse(startPos);
+            clientSubLevel.logicalPose().transformPositionInverse(endPos);
+
+            startPos.lerp(endPos, partialTicks);
+            renderPose.transformPosition(startPos);
+
+            return startPos;
+        } else {
+            return JOMLConversion.toJOML(entity.getEyePosition(partialTicks));
+        }
     }
 
     @Override

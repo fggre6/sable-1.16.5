@@ -65,32 +65,35 @@ public abstract class PlayerMixin extends Entity implements PlayerFreezeExtensio
     public void sable$freezeTo(final UUID subLevelID, final Vector3dc localPosition) {
         this.sable$frozenToSubLevel = subLevelID;
         this.sable$frozenToSubLevelAnchor = localPosition;
+        this.sable$frozenTicks = 0;
 
         if (this.sable$frozenToSubLevel != null) {
             final SubLevelContainer container = SubLevelContainer.getContainer(this.level);
-            assert container != null;
 
-            final SubLevel subLevel = container.getSubLevel(this.sable$frozenToSubLevel);
+            if (container != null) {
+                final SubLevel subLevel = container.getSubLevel(this.sable$frozenToSubLevel);
 
-            if (subLevel != null) {
-                ((EntityMovementExtension) this).sable$setTrackingSubLevel(subLevel);
+                if (subLevel != null) {
+                    ((EntityMovementExtension) this).sable$setTrackingSubLevel(subLevel);
+                }
             }
         }
     }
 
     @Override
     public void sable$teleport() {
-        if (this.sable$frozenToSubLevel != null) {
+        if (this.sable$frozenToSubLevel != null && this.sable$frozenToSubLevelAnchor != null) {
             final SubLevelContainer container = SubLevelContainer.getContainer(this.level);
-            assert container != null;
 
-            final SubLevel subLevel = container.getSubLevel(this.sable$frozenToSubLevel);
+            if (container != null) {
+                final SubLevel subLevel = container.getSubLevel(this.sable$frozenToSubLevel);
 
-            if (subLevel != null) {
-                final Vector3d newPos = subLevel.lastPose().transformPosition(new Vector3d(this.sable$frozenToSubLevelAnchor));
-                this.setPos(newPos.x, newPos.y, newPos.z);
-                ((EntityMovementExtension) this).sable$setTrackingSubLevel(subLevel);
-                ((LivingEntityMovementExtension) this).sable$getInheritedVelocity().zero();
+                if (subLevel != null) {
+                    final Vector3d newPos = subLevel.lastPose().transformPosition(new Vector3d(this.sable$frozenToSubLevelAnchor));
+                    this.setPos(newPos.x, newPos.y, newPos.z);
+                    ((EntityMovementExtension) this).sable$setTrackingSubLevel(subLevel);
+                    ((LivingEntityMovementExtension) this).sable$getInheritedVelocity().zero();
+                }
             }
         }
     }

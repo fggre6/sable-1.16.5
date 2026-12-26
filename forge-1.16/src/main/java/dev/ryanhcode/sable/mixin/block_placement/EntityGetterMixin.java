@@ -54,11 +54,13 @@ public interface EntityGetterMixin {
                     final BoundingBox3d bb = new BoundingBox3d(entityBounds);
                     bb.transformInverse(subLevel.logicalPose(), bb);
                     bb.expand(-0.75 / 16.0, bb);
-                    if (VoxelShapes.joinIsNotEmpty(voxelShape, VoxelShapes.create(bb.toMojang()), IBooleanFunction.AND))
+                    if (VoxelShapes.joinIsNotEmpty(voxelShape, VoxelShapes.create(new AxisAlignedBB(bb.minX(), bb.minY(), bb.minZ(), bb.maxX(), bb.maxY(), bb.maxZ())), IBooleanFunction.AND))
                         fine = true;
                 }
 
-                if (entity.isAlive() && entity.canBePushed() && (pEntity == null || !(entity.getVehicle() != null && entity.getVehicle() == pEntity.getVehicle())) && fine) {
+                if (!entity.removed && entity.blocksBuilding && (
+                        pEntity == null || !entity.isPassengerOfSameVehicle(pEntity)
+                ) && fine) {
                     return false;
                 }
             }

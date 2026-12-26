@@ -47,23 +47,10 @@ public abstract class BlockPlaceContextMixin extends ItemUseContext {
     @Shadow
     public abstract BlockPos getClickedPos();
 
-    @Redirect(method = "*", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Direction;getFacingAxis(Lnet/minecraft/entity/Entity;Lnet/minecraft/util/Direction$Axis;)Lnet/minecraft/util/Direction;"))
-    private Direction sable$getFacingAxis(final Entity player, final Direction.Axis axis) {
-        final SubLevel subLevel = Sable.HELPER.getContaining(this.getWorld(), this.getClickedPos());
-
-        if (subLevel != null) {
-            SubLevelHelper.pushEntityLocal(subLevel, player);
-            final Direction facingAxis = Direction.getFacingAxis(player, axis);
-            SubLevelHelper.popEntityLocal(subLevel, player);
-            return facingAxis;
-        }
-
-        return Direction.getFacingAxis(player, axis);
-    }
-
+    // Note: 1.16.5 has no Direction#getFacingAxis; nearest facing is derived from Direction#orderedByNearest below.
     @Redirect(method = "*", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Direction;orderedByNearest(Lnet/minecraft/entity/Entity;)[Lnet/minecraft/util/Direction;"))
     private Direction[] sable$orderedByNearest(final Entity player) {
-        final SubLevel subLevel = Sable.HELPER.getContaining(this.getWorld(), this.getClickedPos());
+        final SubLevel subLevel = (SubLevel) Sable.HELPER.getContaining(this.getLevel(), this.getClickedPos());
 
         if (subLevel != null) {
             SubLevelHelper.pushEntityLocal(subLevel, player);
@@ -78,7 +65,7 @@ public abstract class BlockPlaceContextMixin extends ItemUseContext {
     @Inject(method = "canPlace", at = @At("HEAD"), cancellable = true)
     private void sable$canPlace(final CallbackInfoReturnable<Boolean> cir) {
         final BlockPos clicked = this.getClickedPos();
-        final SubLevel subLevel = Sable.HELPER.getContaining(this.getWorld(), this.getClickedPos());
+        final SubLevel subLevel = (SubLevel) Sable.HELPER.getContaining(this.getLevel(), this.getClickedPos());
 
         final BoundingBox3d placedBoxBoundingBox = new BoundingBox3d(clicked);
         final Quaterniond placedBoxOrientation = new Quaterniond();
@@ -92,7 +79,7 @@ public abstract class BlockPlaceContextMixin extends ItemUseContext {
             placedBoxBoundingBox.transform(subLevel.logicalPose(), placedBoxBoundingBox);
         }
 
-        final Iterable<SubLevel> subLevels = Sable.HELPER.getAllIntersecting(this.getWorld(), placedBoxBoundingBox);
+        final Iterable<SubLevel> subLevels = Sable.HELPER.getAllIntersecting(this.getLevel(), placedBoxBoundingBox);
 
         for (final SubLevel otherSubLevel : subLevels) {
             if (otherSubLevel == subLevel) {
@@ -116,7 +103,7 @@ public abstract class BlockPlaceContextMixin extends ItemUseContext {
         }
 
         // all blocks
-        final Iterable<BlockPos> stream = BlockPos.getAllInBox(MathHelper.floor(localBase.minX()),
+        final Iterable<BlockPos> stream = BlockPos.betweenClosed(MathHelper.floor(localBase.minX()),
                 MathHelper.floor(localBase.minY()),
                 MathHelper.floor(localBase.minZ()),
                 MathHelper.floor(localBase.maxX()),
@@ -124,7 +111,7 @@ public abstract class BlockPlaceContextMixin extends ItemUseContext {
                 MathHelper.floor(localBase.maxZ()));
 
         for (final BlockPos position : stream) {
-            final boolean replaced = replaceClicked || this.getWorld().getBlockState(position).canBeReplaced((BlockItemUseContext) (Object) this);
+            final boolean replaced = replaceClicked || this.getLevel().getBlockState(position).canBeReplaced((BlockItemUseContext) (Object) this);
 
             Vector3d inWorldBoxPosition = new Vector3d(position.getX() + 0.5, position.getY() + 0.5, position.getZ() + 0.5);
             final Quaterniond inWorldBoxOrientation = new Quaterniond();
