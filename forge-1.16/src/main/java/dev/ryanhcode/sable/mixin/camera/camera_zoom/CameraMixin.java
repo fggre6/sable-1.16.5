@@ -61,7 +61,7 @@ public abstract class CameraMixin implements CameraZoomExtension {
     private float sable$interpolatedZoom;
     @Unique
     private float sable$lastInterpolatedZoom;
-    @Shadow
+    @Shadow(aliases = {"func_216775_b"})
     protected abstract void setPosition(double d, double e, double f);
 
     @Inject(method = "tick", at = @At("HEAD"))

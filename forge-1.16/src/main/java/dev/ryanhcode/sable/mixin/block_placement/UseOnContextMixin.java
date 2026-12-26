@@ -31,7 +31,7 @@ public abstract class UseOnContextMixin {
     @Nullable
     private PlayerEntity player;
 
-    @Shadow
+    @Shadow(aliases = {"func_195995_a"})
     public abstract BlockPos getClickedPos();
 
     @Inject(method = "getHorizontalDirection", at = @At("HEAD"), cancellable = true)

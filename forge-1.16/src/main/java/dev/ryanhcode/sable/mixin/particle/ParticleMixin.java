@@ -83,10 +83,10 @@ public abstract class ParticleMixin implements ParticleExtension {
     private org.joml.Vector3d sable$localTrackingAnchor = null;
     @Unique
     private List<ClientSubLevel> sable$nearbySubLevels;
-    @Shadow
+    @Shadow(aliases = {"func_187109_b"})
     public abstract void setPos(double d, double e, double g);
 
-    @Shadow
+    @Shadow(aliases = {"func_187116_l"})
     public abstract AxisAlignedBB getBoundingBox();
 
     //#region stupid vanilla velocity

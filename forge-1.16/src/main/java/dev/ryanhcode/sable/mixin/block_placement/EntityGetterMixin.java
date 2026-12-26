@@ -27,7 +27,7 @@ public interface EntityGetterMixin {
     @Shadow
     List<Entity> getEntities(@org.jetbrains.annotations.Nullable Entity pEntity, AxisAlignedBB pArea);
 
-    @Shadow
+    @Shadow(aliases = {"func_217369_A"})
     List<? extends PlayerEntity> players();
 
     /**

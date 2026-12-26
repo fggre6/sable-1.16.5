@@ -57,10 +57,10 @@ public abstract class PathNavigationMixin {
     @Shadow
     private float maxVisitedNodesMultiplier;
 
-    @Shadow
+    @Shadow(aliases = {"func_75485_k"})
     protected abstract boolean canUpdatePath();
 
-    @Shadow
+    @Shadow(aliases = {"func_234113_e_"})
     private void resetStuckTimeout() {
         throw new AssertionError();
     }

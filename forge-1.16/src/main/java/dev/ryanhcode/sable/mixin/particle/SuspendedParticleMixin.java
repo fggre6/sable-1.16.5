@@ -33,7 +33,7 @@ public abstract class SuspendedParticleMixin implements ParticleSubLevelKickable
     @Shadow
     protected double z;
 
-    @Shadow
+    @Shadow(aliases = {"func_187112_i"})
     public abstract void remove();
 
     @Inject(method = "move", at = @At("TAIL"))

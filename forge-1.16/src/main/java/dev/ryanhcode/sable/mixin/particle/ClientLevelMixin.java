@@ -33,7 +33,7 @@ public abstract class ClientLevelMixin extends World {
         super(worldData, dimension, dimensionType, profiler, isClientSide, isDebug, seed);
     }
 
-    @Shadow
+    @Shadow(aliases = {"func_184153_a"})
     public abstract void doAnimateTick(int i, int j, int k, int l, Random randomSource, boolean bl, BlockPos.Mutable mutableBlockPos);
 
     @Inject(method = "animateTick", at = @At("TAIL"))

@@ -44,7 +44,7 @@ public abstract class BlockPlaceContextMixin extends ItemUseContext {
         super(pPlayer, pHand, pHitResult);
     }
 
-    @Shadow
+    @Shadow(aliases = {"func_195995_a"})
     public abstract BlockPos getClickedPos();
 
     // Note: 1.16.5 has no Direction#getFacingAxis; nearest facing is derived from Direction#orderedByNearest below.

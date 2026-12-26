@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Entity.class)
 public abstract class EntityMixin {
 
-    @Shadow
+    @Shadow(aliases = {"func_191955_a"})
     protected abstract void onInsideBlock(BlockState blockState);
 
     @Inject(method = "checkInsideBlocks", at = @At("TAIL"))

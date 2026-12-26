@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.Shadow;
 @Mixin(ISelectionContext.class)
 public interface CollisionContextMixin {
 
-    @Shadow
+    @Shadow(aliases = {"func_216377_a"})
     static ISelectionContext empty() {
         return null;
     }

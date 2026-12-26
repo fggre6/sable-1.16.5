@@ -21,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ParticleManager.class)
 public abstract class ParticleEngineMixin {
 
-    @Shadow
+    @Shadow(aliases = {"func_78873_a"})
     public abstract void add(Particle particle);
 
     @Shadow

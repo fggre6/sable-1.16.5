@@ -21,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(GroundPathNavigator.class)
 public abstract class GroundPathNavigationMixin {
 
-    @Shadow
+    @Shadow(aliases = {"func_179680_a"})
     public abstract Path createPath(BlockPos blockPos, int i);
 
     @Inject(method = "createPath(Lnet/minecraft/entity/Entity;I)Lnet/minecraft/pathfinding/Path;", at = @At("HEAD"), cancellable = true)

@@ -47,7 +47,7 @@ public abstract class ChunkMapMixin implements ChunkMapExtension {
     @Final
     private ServerWorld level;
 
-    @Shadow
+    @Shadow(aliases = {"func_219219_b"})
     protected abstract ChunkHolder getVisibleChunkIfPresent(long chunkPos);
 
     @Inject(method = "<init>", at = @At("TAIL"))
