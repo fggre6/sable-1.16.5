@@ -385,7 +385,7 @@ sourceSets {
             // Floating block physics - 逐个恢复，先恢复纯数据类
             // exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingBlockMaterial.java'  // 已恢复 - 纯数据类
             exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingBlockCluster.java'
-            // exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingBlockController.java'
+            exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingBlockController.java'
             exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingBlockData.java'
             exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingClusterContainer.java'  // 依赖过多，暂排除
             // block_properties - 逐个恢复，先排除复杂的
@@ -584,7 +584,7 @@ sourceSets {
 
             // API sublevel - Phase 1: keep base interfaces, exclude complex ones
             // exclude 'dev/ryanhcode/sable/api/sublevel/ClientSubLevelContainer.java'  // 客户端，依赖 ClientSubLevel - 已恢复 ClientSubLevel
-            // exclude 'dev/ryanhcode/sable/api/sublevel/KinematicContraption.java'  // 依赖过多，暂排除
+            exclude 'dev/ryanhcode/sable/api/sublevel/KinematicContraption.java'  // 依赖过多，暂排除
             // exclude 'dev/ryanhcode/sable/api/sublevel/SubLevelTicketLoadingSystem.java'  // 已恢复
             // 已恢复的 Ticket 数据类：
             // exclude 'dev/ryanhcode/sable/api/sublevel/ticket/SubLevelTicketInfo.java'

@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 
 // 1.16.5: ClientChunkProvider$ChunkArray is package-private, so reference it by name.
-@Mixin("net.minecraft.client.multiplayer.ClientChunkProvider$ChunkArray")
+@Mixin(targets = "net.minecraft.client.multiplayer.ClientChunkProvider$ChunkArray")
 public interface ClientChunkCacheStorageAccessor {
 
     @Accessor("chunks")
