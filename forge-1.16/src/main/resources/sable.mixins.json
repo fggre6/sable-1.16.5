@@ -54,7 +54,8 @@
     "entity.entity_rendering.shadows.EntityRenderDispatcherMixin",
     "respawn_point.sleeping.LivingEntityRendererMixin",
     "sublevel_sounds.ClientLevelMixin",
-    "sublevel_sounds.SoundEngineMixin"
+    "sublevel_sounds.SoundEngineMixin",
+    "config.OptionsScreenMixin"
   ],
   "mixins": [
     "block_properties.BlockStateMixin",

@@ -23,7 +23,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.Optional;
 import java.util.UUID;
 
 @Mixin(ServerPlayerEntity.class)
@@ -115,17 +114,65 @@ public abstract class ServerPlayerMixin implements ServerPlayerRespawnExtension 
      */
     @Inject(method = "restoreFrom", at = @At("TAIL"))
     private void sable$copyRespawnPoint(final ServerPlayerEntity serverPlayer, final boolean keepEverything, final CallbackInfo ci) {
+        final ServerPlayerRespawnExtension oldExtension = (ServerPlayerRespawnExtension) serverPlayer;
+        final UUID oldRespawnPoint = oldExtension.sable$getRespawnPoint();
+
+        this.sable$queuedFreeze = null;
         if (serverPlayer.getRespawnPosition() != null) {
-            this.sable$respawnPoint = ((ServerPlayerRespawnExtension) serverPlayer).sable$getRespawnPoint();
+            this.sable$respawnPoint = oldRespawnPoint;
+            // Vanilla 1.16.5 restoreFrom does not copy the respawn fields (unlike the
+            // copyRespawnPosition method in newer versions), so mirror them manually.
+            this.field_241138_cr_ = serverPlayer.getRespawnPosition();
+            this.field_241137_cq_ = serverPlayer.getRespawnDimension();
+            this.field_242108_cn = serverPlayer.getRespawnAngle();
+            this.field_241139_cs_ = serverPlayer.isRespawnForced();
         } else {
             this.sable$respawnPoint = null;
+        }
+
+        if (this.sable$respawnPoint == null) {
+            return;
+        }
+
+        // 1.16.5: PlayerList.respawn computes the respawn position via the static
+        // PlayerEntity.findRespawnPositionAndUseSpawnBlock before creating the new
+        // player and never calls it on the new player, so consume the tracking
+        // point here (restoreFrom runs before PlayerList.respawn returns).
+        final ServerPlayerEntity self = (ServerPlayerEntity) (Object) this;
+        ServerWorld respawnWorld = self.server.getLevel(serverPlayer.getRespawnDimension());
+        if (respawnWorld == null && self.level instanceof ServerWorld) {
+            respawnWorld = (ServerWorld) self.level;
+        }
+        if (respawnWorld == null) {
+            return;
+        }
+
+        final SubLevelTrackingPointSavedData data = SubLevelTrackingPointSavedData.getOrLoad(respawnWorld);
+        final SubLevelTrackingPointSavedData.TakenLoginPoint point = data.take(this.sable$respawnPoint, false);
+
+        if (point == null) {
+            this.sable$respawnPoint = null;
+            oldExtension.sable$setRespawnPoint(null);
+            return;
+        }
+
+        if (point.subLevelId() != null) {
+            this.sable$queuedFreeze = new AbstractMap.SimpleEntry<>(point.subLevelId(), point.localAnchor());
+
+            // Place the new player at the projected respawn position/angle now; the
+            // freeze packet + tick teleport will snap them onto the sub-level.
+            final org.joml.Vector3dc position = point.position();
+            self.moveTo(position.x(), position.y(), position.z(), this.field_242108_cn, 0.0F);
         }
     }
 
     @Override
     public void sable$takeQueuedFreezeFrom(final ServerPlayerEntity oldPlayer) {
-        final ServerPlayerRespawnExtension extension = (ServerPlayerRespawnExtension) oldPlayer;
-        final AbstractMap.SimpleEntry<UUID, org.joml.Vector3d> queuedFreeze = extension.sable$getQueuedFreeze();
+        AbstractMap.SimpleEntry<UUID, org.joml.Vector3d> queuedFreeze = this.sable$queuedFreeze;
+        if (queuedFreeze == null) {
+            queuedFreeze = ((ServerPlayerRespawnExtension) oldPlayer).sable$getQueuedFreeze();
+        }
+        this.sable$queuedFreeze = null;
 
         if (queuedFreeze != null) {
             ((PlayerFreezeExtension) this).sable$freezeTo(queuedFreeze.getKey(), queuedFreeze.getValue());
@@ -142,31 +189,4 @@ public abstract class ServerPlayerMixin implements ServerPlayerRespawnExtension 
     public void sable$setQueuedFreeze(@Nullable final AbstractMap.SimpleEntry<UUID, org.joml.Vector3d> queuedFreeze) {
         this.sable$queuedFreeze = queuedFreeze;
     }
-
-    // TODO: 1.16.5 - findRespawnPositionAndUseSpawnBlock is a static method on PlayerEntity, not an instance method on ServerPlayerEntity.
-    // The @Redirect approach below needs to be restructured to intercept the call from PlayerList.respawnPlayer instead.
-    // Kept for reference - this logic needs to be moved to a PlayerList mixin.
-    /*
-    @Redirect(method = "findRespawnPositionAndUseSpawnBlock", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/player/ServerPlayerEntity;findRespawnPositionAndUseSpawnBlock(Lnet/minecraft/world/server/ServerWorld;Lnet/minecraft/util/math/BlockPos;FZZ)Ljava/util/Optional;"))
-    private Optional<net.minecraft.util.math.vector.Vector3d> sable$findRespawnPosition(final ServerWorld level, final BlockPos blockPos, final float f1, final boolean b1, final boolean b2) {
-        final SubLevelTrackingPointSavedData data = SubLevelTrackingPointSavedData.getOrLoad(level);
-
-        if (this.sable$respawnPoint != null) {
-            final SubLevelTrackingPointSavedData.TakenLoginPoint point = data.take(this.sable$respawnPoint, false);
-
-            if (point == null) {
-                this.sable$respawnPoint = null;
-                return Optional.empty();
-            }
-
-            if (point.subLevelId() != null) {
-                this.sable$queuedFreeze = new AbstractMap.SimpleEntry<>(point.subLevelId(), point.localAnchor());
-            }
-
-            return Optional.of(JOMLConversion.toMojang(point.position()));
-        }
-
-        return net.minecraft.entity.player.PlayerEntity.findRespawnPositionAndUseSpawnBlock(level, blockPos, f1, b1, b2);
-    }
-    */
 }

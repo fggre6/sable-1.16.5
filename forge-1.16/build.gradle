@@ -147,7 +147,7 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/command/SableAssembleCommands.java'  // Restored
             exclude 'dev/ryanhcode/sable/command/SableJointCommands.java'
             // exclude 'dev/ryanhcode/sable/mixin/command/**'
-            exclude 'dev/ryanhcode/sable/mixin/config/**'
+            // exclude 'dev/ryanhcode/sable/mixin/config/**'
             // exclude 'dev/ryanhcode/sable/api/command/**'
 
             // Physics API (broken syntax in ForceGroup, MassTracker)
@@ -186,7 +186,7 @@ sourceSets {
             exclude 'dev/ryanhcode/sable/debug/**'
 
             // Config screen
-            exclude 'dev/ryanhcode/sable/config/**'
+            // exclude 'dev/ryanhcode/sable/config/**'
 
             // Advanced rendering - 部分恢复 (保留排除 fancy/water_occlusion/sky_light_shadow)
             exclude 'dev/ryanhcode/sable/render/sky_light_shadow/**'
@@ -464,7 +464,7 @@ sourceSets {
             exclude 'dev/ryanhcode/sable/mixin/command/**'
             exclude 'dev/ryanhcode/sable/mixin/compatibility/**'
             exclude 'dev/ryanhcode/sable/mixin/conduit/ConduitRendererMixin.java'  // 依赖客户端渲染类，暂时排除
-            exclude 'dev/ryanhcode/sable/mixin/config/**'  // shaders field doesn't exist in 1.16.5
+            // exclude 'dev/ryanhcode/sable/mixin/config/**'  // shaders field doesn't exist in 1.16.5
             // exclude 'dev/ryanhcode/sable/mixin/death_message/**'  // 恢复 - 死亡消息
             // exclude 'dev/ryanhcode/sable/mixin/stop_lightning/**'  // 恢复 - 阻止闪电
             // exclude 'dev/ryanhcode/sable/mixin/explosion/**'  // 恢复 - 爆炸

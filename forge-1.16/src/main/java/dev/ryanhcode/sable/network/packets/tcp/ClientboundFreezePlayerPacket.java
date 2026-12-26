@@ -7,6 +7,8 @@ import foundry.veil.api.network.handler.PacketContext;
 import net.minecraft.network.PacketBuffer;
 import dev.ryanhcode.sable.network.StreamCodec;
 import dev.ryanhcode.sable.network.CustomPacketPayload;
+import dev.ryanhcode.sable.mixinterface.player_freezing.PlayerFreezeExtension;
+import net.minecraft.client.entity.player.ClientPlayerEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
@@ -51,9 +53,18 @@ public class ClientboundFreezePlayerPacket implements SableTCPPacket  {
 
     @Override
     public void handle(final PacketContext context) {
-        final PlayerEntity player = (PlayerEntity) context.player();
-        if (player == null) {
+        // VeilPacketManager.registerClientbound already enqueues this handler onto the
+        // client main thread via NetworkEvent.Context#enqueueWork, so it is safe to
+        // touch client state / the ClientPlayerEntity here.
+        if (!context.isClientSide()) {
             return;
         }
+
+        final PlayerEntity player = context.player();
+        if (!(player instanceof ClientPlayerEntity)) {
+            return;
+        }
+
+        ((PlayerFreezeExtension) player).sable$freezeTo(this.subLevelID, this.localPosition);
     }
 }

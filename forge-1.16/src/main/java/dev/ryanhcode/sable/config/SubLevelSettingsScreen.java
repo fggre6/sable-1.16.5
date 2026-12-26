@@ -1,10 +1,7 @@
 package dev.ryanhcode.sable.config;
 
 import dev.ryanhcode.sable.SableServerConfig;
-import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
-import dev.ryanhcode.sable.physics.config.PhysicsConfigData;
 import dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem;
-import net.minecraft.client.AbstractOption;
 import net.minecraft.client.GameSettings;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.button.Button;
@@ -28,33 +25,45 @@ public class SubLevelSettingsScreen extends Screen {
         this.options = options;
     }
 
+    private static int getSubsteps(final ServerWorld level) {
+        final SubLevelPhysicsSystem physicsSystem = SubLevelPhysicsSystem.get(level);
+        if (physicsSystem != null) {
+            return physicsSystem.getConfig().substepsPerTick;
+        }
+        return SableServerConfig.SUB_LEVEL_SUBSTEPS_PER_TICK.get();
+    }
+
     @Override
     protected void init() {
         final IntegratedServer singleplayerServer = this.minecraft.getSingleplayerServer();
 
         this.list = new OptionsRowList(this.minecraft, this.width, this.height, 32, this.height - 32, 25);
 
-        final double min = 1.0;
-        final double max = 10.0;
+        if (singleplayerServer != null) {
+            final double min = 1.0;
+            final double max = 10.0;
 
-        this.list.addBig(new SliderPercentageOption(
-                "options.physics_steps",
-                min,
-                max,
-                1.0f,
-                (gs) -> (double) SubLevelContainer.getContainer(singleplayerServer.overworld()).physicsSystem().getConfig().substepsPerTick,
-                (gs, val) -> {
-                    SableServerConfig.SUB_LEVEL_SUBSTEPS_PER_TICK.set(val.intValue());
-                    SableServerConfig.SPEC.save();
-                    for (final ServerWorld level : singleplayerServer.getAllLevels()) {
-                        final SubLevelPhysicsSystem physicsSystem = SubLevelContainer.getContainer(level).physicsSystem();
-                        final PhysicsConfigData config = physicsSystem.getConfig();
-                        config.updateFromConfig();
-                        physicsSystem.getPipeline().updateConfigFrom(config);
-                    }
-                },
-                (gs, opt) -> AbstractOption.genericValueLabel(new TranslationTextComponent("options.physics_steps_template", opt.get(gs).intValue() * 20))
-        ));
+            this.list.addBig(new SliderPercentageOption(
+                    "options.physics_steps",
+                    min,
+                    max,
+                    1.0f,
+                    (gs) -> (double) getSubsteps(singleplayerServer.overworld()),
+                    (gs, val) -> {
+                        SableServerConfig.SUB_LEVEL_SUBSTEPS_PER_TICK.set(val.intValue());
+                        SableServerConfig.SPEC.save();
+                        for (final ServerWorld level : singleplayerServer.getAllLevels()) {
+                            final SubLevelPhysicsSystem physicsSystem = SubLevelPhysicsSystem.get(level);
+                            if (physicsSystem == null) {
+                                continue;
+                            }
+                            physicsSystem.getConfig().updateFromConfig();
+                            physicsSystem.onConfigUpdated();
+                        }
+                    },
+                    (gs, opt) -> new TranslationTextComponent("options.physics_steps_template", ((int) opt.get(gs)) * 20)
+            ));
+        }
 
         this.children.add(this.list);
 
