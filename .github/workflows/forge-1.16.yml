@@ -153,7 +153,7 @@ jobs:
           wait "$SERVER_PID" 2>/dev/null || true
           echo "---- key lines ----"
           grep -E "Done \(|ERROR|Mixin apply|Exception|Caused by|SABLE" server-smoke.log | head -160 || true
-          grep -E "Mixin apply|MixinTransformerError|MixinInitialisationError|Caused by|Crash report|Failed to|NoClassDef|NoSuchMethod|ClassNotFound|FATAL|ERROR|SABLE|Exception|at dev\.ryanhcode\.sable" server-smoke.log | grep -vE "^\s+at (java|sun|net\.minecraft|cpw|org\.spongepowered|com\.mojang)" | head -45 | while IFS= read -r line; do
+          grep -E "Exception|Caused by|Mixin apply|MixinTransformerError|MixinInitialisationError|at dev\.ryanhcode\.sable" server-smoke.log | grep -vE "^\s+at (java|sun|net\.minecraft|cpw|org\.spongepowered|com\.mojang|Sable)" | head -25 | while IFS= read -r line; do
             echo "::error::SMOKE ${line//$'\r'/}" | cut -c1-900
           done || true
           if grep -q "Done (" server-smoke.log; then
