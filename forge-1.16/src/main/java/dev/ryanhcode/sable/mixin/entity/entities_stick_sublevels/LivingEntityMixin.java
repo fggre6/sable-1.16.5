@@ -36,8 +36,6 @@ public abstract class LivingEntityMixin extends Entity implements LivingEntitySt
     @Shadow(aliases = {"field_70709_bj"})
     protected double lerpXRot;
 
-    @Shadow protected abstract void updateWalkAnimation(float f);
-
     @Unique
     private org.joml.Vector3d sable$lerpTarget = new org.joml.Vector3d();
 

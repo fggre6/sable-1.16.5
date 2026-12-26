@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.Shadow;
 @Mixin(ChunkRenderCache.class)
 public class RenderChunkRegionMixin implements SubLevelContainerHolder {
 
-    @Shadow @Final protected World level;
+    @Shadow(aliases = {"field_212408_i"}) @Final protected World level;
 
     @Override
     public SubLevelContainer sable$getPlotContainer() {

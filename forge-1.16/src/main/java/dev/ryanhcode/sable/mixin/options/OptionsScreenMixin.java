@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.Shadow;
 @Mixin(OptionsScreen.class)
 public abstract class OptionsScreenMixin extends Screen {
 
-    @Shadow @Final private GameSettings options;
+    @Shadow(aliases = {"field_146443_h"}) @Final private GameSettings options;
 
     protected OptionsScreenMixin(final ITextComponent component) {
         super(component);

@@ -32,7 +32,7 @@ import java.util.function.Function;
 @Mixin(IngameGui.class)
 public class GuiMixin {
 
-    @Shadow @Final protected Minecraft minecraft;
+    @Shadow(aliases = {"field_73839_d"}) @Final protected Minecraft minecraft;
 
     @Unique
     private Quaterniond sable$getMountedOrientation() {

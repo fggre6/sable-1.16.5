@@ -50,7 +50,7 @@ public class MinecraftMixin implements SableMinecraftTimerProvider {
 
     @Shadow(aliases = {"field_71460_t"}) @Final public GameRenderer gameRenderer;
 
-    @Shadow @Final private Timer timer;
+    @Shadow(aliases = {"field_71428_T"}) @Final private Timer timer;
 
     @Override
     public float sable$getPartialTick() {

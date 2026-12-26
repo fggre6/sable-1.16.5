@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.Shadow;
 @Mixin(IBlockDisplayReader.class)
 public interface BlockAndTintGetterMixin {
 
-    @Shadow WorldLightManager getLightEngine();
+    @Shadow(aliases = {"func_225524_e_"}) WorldLightManager getLightEngine();
 
     /**
      * @author RyanH

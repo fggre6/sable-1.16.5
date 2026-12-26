@@ -23,7 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = WorldRenderer.class, priority = 1002)
 public abstract class LevelRendererMixin {
 
-    @Shadow
+    @Shadow(aliases = {"field_72769_h"})
     private @Nullable ClientWorld level;
 
     @Shadow(aliases = {"field_72777_q"})

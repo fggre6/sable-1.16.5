@@ -24,7 +24,7 @@ import java.util.List;
 @Mixin(IEntityReader.class)
 public interface EntityGetterMixin {
 
-    @Shadow
+    @Shadow(aliases = {"func_72839_b"})
     List<Entity> getEntities(@org.jetbrains.annotations.Nullable Entity pEntity, AxisAlignedBB pArea);
 
     @Shadow(aliases = {"func_217369_A"})

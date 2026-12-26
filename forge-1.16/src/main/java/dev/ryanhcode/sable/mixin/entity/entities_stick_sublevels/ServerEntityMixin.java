@@ -34,7 +34,7 @@ public class ServerEntityMixin {
     @Final
     private Entity entity;
 
-    @Shadow @Final private ServerWorld level;
+    @Shadow(aliases = {"field_219460_b"}) @Final private ServerWorld level;
     @Unique
     private Vector3d sable$oldPos = null;
 

@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.Shadow;
 @Mixin(RayTraceResult.class)
 public class HitResultMixin {
 
-    @Shadow @Final protected Vector3d location;
+    @Shadow(aliases = {"field_72307_f"}) @Final protected Vector3d location;
 
     /**
      * @author RyanH

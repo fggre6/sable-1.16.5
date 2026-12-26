@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(MouseHelper.class)
 public class MouseHandlerMixin {
 
-    @Shadow @Final private Minecraft minecraft;
+    @Shadow(aliases = {"field_198036_a"}) @Final private Minecraft minecraft;
 
     @WrapOperation(method = "onScroll", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/entity/player/PlayerInventory;swapPaint(D)V"))
