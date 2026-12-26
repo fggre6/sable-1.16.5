@@ -55,7 +55,8 @@
     "respawn_point.sleeping.LivingEntityRendererMixin",
     "sublevel_sounds.ClientLevelMixin",
     "sublevel_sounds.SoundEngineMixin",
-    "config.OptionsScreenMixin"
+    "config.OptionsScreenMixin",
+    "entity.entity_swimming.CameraMixin"
   ],
   "mixins": [
     "block_properties.BlockStateMixin",
@@ -131,7 +132,12 @@
     "clip_overwrite.HitResultMixin",
     "entity.entity_interaction.ProjectileUtilMixin",
     "player_standup.PlayerMixin",
-    "particle.ServerLevelMixin"
+    "particle.ServerLevelMixin",
+    "entity.tamed_teleport.TamableAnimalMixin",
+    "entity.entity_pathfinding.FlyNodeEvaluatorMixin",
+    "entity.entity_pathfinding.GroundPathNavigationMixin",
+    "entity.entity_pathfinding.PathNavigationMixin",
+    "entity.entity_pathfinding.WalkNodeEvaluatorMixin"
   ],
   "injectors": {
     "defaultRequire": 1

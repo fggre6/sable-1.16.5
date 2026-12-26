@@ -438,13 +438,13 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/mixinterface/entity/entities_stick_sublevels/player/**'
             // 路径寻找系统 - 逐步恢复
             // exclude 'dev/ryanhcode/sable/mixinterface/entity/pathfinding/PathExtension.java'  // 恢复 - Path 接口
-            exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/FlyNodeEvaluatorMixin.java'
-            exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/GroundPathNavigationMixin.java'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/FlyNodeEvaluatorMixin.java'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/GroundPathNavigationMixin.java'
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/PathMixin.java'  // 恢复 - 路径寻找系统
-            exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/PathNavigationMixin.java'
-            exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/PathfindingContextMixin.java'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/PathNavigationMixin.java'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/PathfindingContextMixin.java'
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/RandomPosMixin.java'  // 恢复 - 随机位置生成
-            exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/WalkNodeEvaluatorMixin.java'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/WalkNodeEvaluatorMixin.java'
             // exclude 'dev/ryanhcode/sable/mixinterface/entity/entity_collision/**'  // 已恢复 - 实体碰撞上下文接口
             // exclude 'dev/ryanhcode/sable/mixinterface/entity/entity_sublevel_collision/**'  // 已恢复 - 实体碰撞系统 mixinterface
             // exclude 'dev/ryanhcode/sable/mixinterface/entity/entity_sublevel_collision/EntityMovementExtension.java'  // 已恢复 - 实体碰撞系统依赖
@@ -496,11 +496,11 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_kicking/ServerLevelMixin.java'  // 恢复 - 服务端实体踢出
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_leashing/**'  // 已恢复 LeashableMixin
             exclude 'dev/ryanhcode/sable/mixin/entity/entity_leashing/EntityRendererMixin.java'  // 客户端，使用 @Local sugar
-            exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/FlyNodeEvaluatorMixin.java'
-            exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/GroundPathNavigationMixin.java'
-            exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/PathNavigationMixin.java'
-            exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/PathfindingContextMixin.java'
-            exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/WalkNodeEvaluatorMixin.java'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/FlyNodeEvaluatorMixin.java'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/GroundPathNavigationMixin.java'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/PathNavigationMixin.java'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/PathfindingContextMixin.java'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/WalkNodeEvaluatorMixin.java'
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_rendering/**'
             exclude 'dev/ryanhcode/sable/mixin/entity/entity_rotations_and_riding/**'
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/**'  // 已恢复 - 实体子关卡碰撞
@@ -511,7 +511,7 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/ServerGamePacketListenerImplMixin.java'  // 已恢复 - 服务端数据包监听器
             exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/PlayerMixin.java'  // 依赖过多
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/AbstractMinecartMixin.java'  // 已恢复 - 修复类名
-            exclude 'dev/ryanhcode/sable/mixin/entity/entity_swimming/**'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_swimming/**'
             exclude 'dev/ryanhcode/sable/mixin/entity/entity_tracking/**'
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_unloading/**'  // 恢复 - 空 mixin（1.16.5 无 PersistentEntitySectionManager）
             // exclude 'dev/ryanhcode/sable/mixin/entity/falling_block/**'  // 已恢复 - 下落方块实体
@@ -519,7 +519,7 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/mixin/entity/projectile/**'  // 已恢复 - 弹射物系统
             // exclude 'dev/ryanhcode/sable/mixin/entity/server_entities_tick/**'  // 尝试恢复 - 空 mixin
             exclude 'dev/ryanhcode/sable/mixin/entity/sublevels_block_sky/**'
-            exclude 'dev/ryanhcode/sable/mixin/entity/tamed_teleport/**'  // 1.16.5 兼容性问题，暂时排除
+            // exclude 'dev/ryanhcode/sable/mixin/entity/tamed_teleport/**'  // 1.16.5 兼容性问题，暂时排除
             // exclude 'dev/ryanhcode/sable/mixin/entity/teleport_players/**'  // 恢复 - 玩家传送
             // exclude 'dev/ryanhcode/sable/mixin/entity/tnt_jumps/**'  // 已恢复
             // exclude 'dev/ryanhcode/sable/mixin/entity/trident/**'  // 恢复 - 三叉戟实体
