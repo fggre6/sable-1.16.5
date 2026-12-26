@@ -1,0 +1,731 @@
+buildscript {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net/' }
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: forgegradle_version
+        classpath group: 'org.spongepowered', name: 'mixingradle', version: mixingradle_version
+    }
+}
+plugins {
+    id 'com.github.johnrengelman.shadow' version "${shadow_version}"
+}
+apply plugin: 'net.minecraftforge.gradle'
+apply plugin: 'eclipse'
+apply plugin: 'maven-publish'
+apply plugin: 'org.spongepowered.mixin'
+apply plugin: 'com.github.johnrengelman.shadow'
+
+version = mod_version
+group = 'dev.ryanhcode.sable'
+archivesBaseName = 'sable'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(java_version)
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+
+    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+
+    runs {
+        client {
+            workingDirectory project.file('run')
+            arg '-mixin.config=sable.mixins.json'
+            property 'forge.logging.console.level', 'debug'
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createMcpToSrg/output.tsrg"
+            mods {
+                sable {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        server {
+            workingDirectory project.file('run/server')
+            arg '-mixin.config=sable.mixins.json'
+            property 'forge.logging.console.level', 'info'
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createMcpToSrg/output.tsrg"
+            mods {
+                sable {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        data {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createMcpToSrg/output.tsrg"
+            args '--mod', 'sable', '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources')
+            mods {
+                sable {
+                    source sourceSets.main
+                }
+            }
+        }
+    }
+}
+
+compileJava {
+    options.compilerArgs = ["-Xdiags:verbose", "-Xmaxerrs", "100", "-Xmaxwarns", "100"]
+    options.compilerArgs += ["-Amixin.env.disableTargetValidation=true"]
+    // MixinGradle 0.7 automatically configures refmap generation via the mixin block below
+    // Do NOT manually set -Aoutrefmap/-Amixin.env.remapRefMap/-Amixin.env.refMapRemappingFile
+    // as they conflict with MixinGradle's auto-configuration (see warning during compile).
+}
+
+// Ensure SRG mapping file exists before compiling (required by MixinGradle for refmap)
+compileJava.dependsOn 'createMcpToSrg'
+
+sourceSets {
+    main {
+        java {
+            // ============================================
+            // Phase 1: Core foundation (always included)
+            // ============================================
+
+            // Exclude mod loader specific code
+            exclude 'dev/ryanhcode/sable/neoforge/**'
+            exclude 'dev/ryanhcode/sable/mixin/neoforge/**'
+
+            // Exclude complex platform code (restore core ones)
+            // exclude 'dev/ryanhcode/sable/platform/SableSubLevelRenderPlatform.java'  // 已恢复 - 渲染系统依赖
+            // exclude 'dev/ryanhcode/sable/platform/SableEventPublishPlatform.java'  // 已恢复 - Plot 系统依赖
+            // exclude 'dev/ryanhcode/sable/platform/SablePlotPlatform.java'  // 已恢复 - Plot 系统依赖
+            // exclude 'dev/ryanhcode/sable/platform/SableLoaderPlatform.java'  // 已恢复 - Rapier 物理引擎依赖
+
+            // Veil API - 已恢复 (1.16.5 stub 已就绪)
+            // exclude 'foundry/veil/api/client/**'
+            exclude 'foundry/veil/api/compat/**'
+            exclude 'foundry/veil/api/event/**'
+            // exclude 'foundry/veil/platform/**'  // 已恢复 - RegistrationProvider/RegistryObject needed
+            exclude 'foundry/veil/platform/VeilEventPlatform.java'
+            exclude 'foundry/veil/Veil.java'
+
+            // Exclude UDP networking - 依赖复杂，暂时跳过
+            exclude 'dev/ryanhcode/sable/network/udp/**'
+            exclude 'dev/ryanhcode/sable/network/packets/udp/**'
+            exclude 'dev/ryanhcode/sable/mixin/udp/**'
+            exclude 'dev/ryanhcode/sable/mixinterface/udp/**'
+
+            // Exclude Sodium compatibility
+            exclude 'dev/ryanhcode/sable/mixin/sublevel_render/impl/sodium/**'
+
+            // Exclude compatibility mixins (other mods)
+            exclude 'dev/ryanhcode/sable/mixin/compatibility/**'
+            exclude 'dev/ryanhcode/sable/mixinhelpers/compatibility/**'
+            exclude 'dev/ryanhcode/sable/render/camera/shouldersurfing/**'
+            exclude 'dev/ryanhcode/sable/compatibility/**'
+
+            // Exclude sculk vibrations (1.19+)
+            exclude 'dev/ryanhcode/sable/mixin/sculk_vibrations/**'
+
+            // Exclude new camera types
+            exclude 'dev/ryanhcode/sable/mixinhelpers/camera/new_camera_types/**'
+            exclude 'dev/ryanhcode/sable/mixin/camera/new_camera_types/**'
+
+            // Exclude mixin plugin
+            exclude 'dev/ryanhcode/sable/mixin/AbstractSableMixinPlugin.java'
+
+            // Exclude game test
+            exclude 'dev/ryanhcode/sable/mixin/game_test/**'
+
+            // ============================================
+            // Phase 2: Temporarily excluded (broken code)
+            // ============================================
+
+            // Command system - partially restored
+            // exclude 'dev/ryanhcode/sable/command/**'
+            exclude 'dev/ryanhcode/sable/command/SableSpawnCommands.java'
+            exclude 'dev/ryanhcode/sable/command/SableStorageCommands.java'
+            // exclude 'dev/ryanhcode/sable/command/SableAssembleCommands.java'  // Restored
+            exclude 'dev/ryanhcode/sable/command/SableJointCommands.java'
+            // exclude 'dev/ryanhcode/sable/mixin/command/**'
+            exclude 'dev/ryanhcode/sable/mixin/config/**'
+            // exclude 'dev/ryanhcode/sable/api/command/**'
+
+            // Physics API (broken syntax in ForceGroup, MassTracker)
+            // exclude 'dev/ryanhcode/sable/api/physics/**'
+            // 排除依赖过多的子模块
+            // exclude 'dev/ryanhcode/sable/api/physics/callback/**'  // 已恢复 - 简单接口
+            // collider 目录下恢复 VoxelColliderData（纯接口），排除其他
+            // exclude 'dev/ryanhcode/sable/api/physics/collider/SableCollisionContext.java'  // 已恢复
+            // constraint 目录 - 已恢复
+            // exclude 'dev/ryanhcode/sable/api/physics/constraint/FixedConstraintConfiguration.java'
+            // exclude 'dev/ryanhcode/sable/api/physics/constraint/FixedConstraintHandle.java'
+            // exclude 'dev/ryanhcode/sable/api/physics/constraint/FreeConstraintConfiguration.java'
+            // exclude 'dev/ryanhcode/sable/api/physics/constraint/FreeConstraintHandle.java'
+            // exclude 'dev/ryanhcode/sable/api/physics/constraint/GenericConstraintConfiguration.java'
+            // exclude 'dev/ryanhcode/sable/api/physics/constraint/GenericConstraintHandle.java'
+            // exclude 'dev/ryanhcode/sable/api/physics/constraint/PhysicsConstraintConfiguration.java'
+            // exclude 'dev/ryanhcode/sable/api/physics/constraint/RotaryConstraintConfiguration.java'
+            // exclude 'dev/ryanhcode/sable/api/physics/constraint/RotaryConstraintHandle.java'
+            // exclude 'dev/ryanhcode/sable/api/physics/object/**'  // 已恢复 - Rapier 物理对象
+            // exclude 'dev/ryanhcode/sable/api/physics/handle/**'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/api/physics/force/QueuedForceGroup.java'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/api/physics/force/ForceGroups.java'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/api/physics/force/ForceTotal.java'
+            // exclude 'dev/ryanhcode/sable/api/physics/mass/MergedMassTracker.java'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/api/physics/mass/MassTracker.java'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/api/physics/PhysicsPipeline.java'
+            // exclude 'dev/ryanhcode/sable/api/physics/PhysicsPipelineProvider.java'
+
+            // Physics config dimension - restored
+            // exclude 'dev/ryanhcode/sable/physics/config/dimension_physics/**'
+
+            // Assembly helper - restored to 1.16.5
+            // exclude 'dev/ryanhcode/sable/api/SubLevelAssemblyHelper.java'
+
+            // Debug tools
+            exclude 'dev/ryanhcode/sable/debug/**'
+
+            // Config screen
+            exclude 'dev/ryanhcode/sable/config/**'
+
+            // Advanced rendering - 部分恢复 (保留排除 fancy/water_occlusion/sky_light_shadow)
+            exclude 'dev/ryanhcode/sable/render/sky_light_shadow/**'
+            exclude 'dev/ryanhcode/sable/render/water_occlusion/**'
+            exclude 'dev/ryanhcode/sable/render/dynamic_shade/**'
+            exclude 'dev/ryanhcode/sable/render/dynamic_biome/**'
+            exclude 'dev/ryanhcode/sable/render/camera/shouldersurfing/**'
+            exclude 'dev/ryanhcode/sable/mixin/dynamic_directional_shading/**'
+            exclude 'dev/ryanhcode/sable/mixin/sky_light_shadow/**'
+            // sublevel/render - 已恢复 (保留排除 fancy/staging)
+            exclude 'dev/ryanhcode/sable/sublevel/render/fancy/**'
+            exclude 'dev/ryanhcode/sable/sublevel/render/staging/**'
+            exclude 'dev/ryanhcode/sable/sublevel/render/dispatcher/FancySubLevelRenderDispatcher.java'  // 依赖 fancy 子系统
+            exclude 'dev/ryanhcode/sable/sublevel/render/dispatcher/SubLevelTextureCache.java'  // 依赖 fancy 子系统
+            // mixinhelpers/sublevel_render - 已恢复
+            // mixin/sublevel_render - 部分恢复 (保留排除 fancy/block_entity_render/water_occlusion)
+            exclude 'dev/ryanhcode/sable/mixin/sublevel_render/fancy/**'
+            exclude 'dev/ryanhcode/sable/mixin/sublevel_render/block_entity_render/**'
+            exclude 'dev/ryanhcode/sable/mixin/sublevel_render/impl/vanilla/water_occlusion/**'
+
+            // Water occlusion - 依赖渲染系统，暂时跳过
+            exclude 'dev/ryanhcode/sable/mixin/water_occlusion/**'
+            exclude 'dev/ryanhcode/sable/mixinterface/water_occlusion/**'
+            exclude 'dev/ryanhcode/sable/sublevel/water_occlusion/**'
+
+            // Loaded chunk debug - 逐步恢复
+            // exclude 'dev/ryanhcode/sable/mixin/loaded_chunk_debug/LevelChunkMixin.java'  // 尝试恢复 - 服务端简单
+            exclude 'dev/ryanhcode/sable/mixin/loaded_chunk_debug/BlockUpdatePacketMixin.java'  // 客户端
+            exclude 'dev/ryanhcode/sable/mixin/loaded_chunk_debug/ChunkBorderRendererMixin.java'  // 客户端渲染
+            exclude 'dev/ryanhcode/sable/mixin/loaded_chunk_debug/ClientChunkCacheStorageAccessor.java'  // 1.16.5: ChunkArray 是私有内部类
+            exclude 'dev/ryanhcode/sable/mixinhelpers/loaded_chunk_debug/**'
+
+            // Sublevel sounds
+            exclude 'dev/ryanhcode/sable/mixin/sublevel_sounds/**'
+            exclude 'dev/ryanhcode/sable/sound/**'
+
+            // Toast - 尝试恢复
+            // exclude 'dev/ryanhcode/sable/mixin/toast/**'  // 尝试恢复
+            // exclude 'dev/ryanhcode/sable/mixinterface/toast/**'  // 尝试恢复
+
+            // Sign interaction - 1.20+ 特性（告示牌正反面文字），1.16.5 无对应 API，无法移植
+            exclude 'dev/ryanhcode/sable/mixin/sign_interaction/**'
+
+            // Tracking points
+            // exclude 'dev/ryanhcode/sable/mixin/tracking_points/**'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/sublevel/tracking_points/**'  // 已恢复
+
+            // Voxel shape iteration helpers - 已恢复
+            // exclude 'dev/ryanhcode/sable/mixin/voxel_shape_iteration/**'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/mixin/voxel_shape_iteration/VoxelShapeMixin.java'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/mixinhelpers/voxel_shape_iteration/**'  // 已恢复
+
+            // Block decal render
+            exclude 'dev/ryanhcode/sable/mixin/block_decal_render/**'
+
+            // Stop rain/lightning
+            exclude 'dev/ryanhcode/sable/mixin/stop_rain/**'
+            // exclude 'dev/ryanhcode/sable/mixin/stop_lightning/**'  // 尝试恢复
+
+            // Prevent freezing/overgrowth
+            // exclude 'dev/ryanhcode/sable/mixin/prevent_freezing/**'  // 已恢复 - ActiveSableCompanion 已就绪
+            // exclude 'dev/ryanhcode/sable/mixin/prevent_overgrowth/**'
+
+            // Enchanting table - 已恢复
+            // exclude 'dev/ryanhcode/sable/mixin/enchanting_table/**'
+
+            // Conduit - 已恢复
+            // exclude 'dev/ryanhcode/sable/mixin/conduit/**'
+
+            // Death message - 已恢复
+            // exclude 'dev/ryanhcode/sable/mixin/death_message/**'
+
+            // Respawn point - 已恢复 (sleeping 子目录依赖客户端类，暂时排除)
+            // exclude 'dev/ryanhcode/sable/mixin/respawn_point/**'
+            exclude 'dev/ryanhcode/sable/mixin/respawn_point/sleeping/**'
+
+            // Player standup
+            exclude 'dev/ryanhcode/sable/mixin/player_standup/**'
+
+            // Recoil
+            exclude 'dev/ryanhcode/sable/mixin/recoil/**'
+
+            // Impact (beehive, bell, etc.) - 已恢复
+            // exclude 'dev/ryanhcode/sable/mixin/impact/**'  // 已恢复 - TntBlockMixin, BellBlockMixin, BeehiveBlockMixin
+            // exclude 'dev/ryanhcode/sable/physics/callback/**'  // 已恢复 - 物理回调类
+
+            // Climbing sub levels - 已恢复
+            // exclude 'dev/ryanhcode/sable/mixin/climbing_sub_levels/**'
+
+            // Assembly - 已恢复 (1.16.5: clear() → clearContent())
+            // exclude 'dev/ryanhcode/sable/mixin/assembly/**'
+
+            // Interaction distance
+            // exclude 'dev/ryanhcode/sable/mixin/interaction_distance/EntityMixin.java'
+            exclude 'dev/ryanhcode/sable/mixin/interaction_distance/PlayerMixin.java'
+
+            // Chunk container replacement
+            // exclude 'dev/ryanhcode/sable/mixin/chunk_container_replacement/**'  // 已恢复 - ChunkSectionMixin 空 mixin
+
+            // World border
+            // exclude 'dev/ryanhcode/sable/mixin/world_border/**'
+            // exclude 'dev/ryanhcode/sable/mixinterface/world_border/**'
+
+            // Entity mixin helpers (various)
+            // exclude 'dev/ryanhcode/sable/mixinhelpers/entity/**'  // 已恢复 - 实体粘性系统依赖
+            // 以下子目录仅被已排除的 mixin 代码引用，暂时排除
+            exclude 'dev/ryanhcode/sable/mixinhelpers/entity/entity_rendering/shadows/**'  // 仅被 entity_rendering (已排除) 引用
+            exclude 'dev/ryanhcode/sable/mixinhelpers/entity/sublevels_block_sky/**'  // 仅被 sublevels_block_sky (已排除) 引用
+            exclude 'dev/ryanhcode/sable/mixinhelpers/entity/entity_riding_sub_level_vehicle/**'  // 仅被 entity_rotations_and_riding (已排除) 引用
+            // exclude 'dev/ryanhcode/sable/mixinhelpers/entity/entity_collision/**'  // 已恢复 - 实体碰撞上下文优化
+            exclude 'dev/ryanhcode/sable/mixinhelpers/camera/**'
+            exclude 'dev/ryanhcode/sable/mixinhelpers/CanFallAtleastHelper.java'  // 依赖 OrientedBoundingBox3d/LevelReusedVectors（未移植），player_standup 已排除
+            exclude 'dev/ryanhcode/sable/mixinhelpers/block_outline_render/**'
+
+            // Network TCP packets (temporarily exclude most, keep core infrastructure)
+            // exclude 'dev/ryanhcode/sable/network/tcp/**'  // keep TCP core
+            // exclude 'dev/ryanhcode/sable/network/tcp/SableTCPPackets.java'  // 已恢复 - 只注册可用的数据包
+            // exclude 'dev/ryanhcode/sable/network/CustomPacketPayload.java'  // keep payload stub
+            // 逐个排除依赖复杂的 TCP 数据包，只恢复简单的
+            // 已恢复的数据包（从排除列表中移除）：
+            // - ClientboundEnterGizmoPacket
+            // - ClientboundFreezePlayerPacket  
+            // - ClientboundStopTrackingSubLevelPacket
+            // - ClientboundChangeSubLevelNamePacket
+            // - ClientboundStartTrackingSubLevelPacket
+            // - ClientboundFinalizeSubLevelPacket
+            // - ClientboundChangeBoundsSubLevelPacket
+            // - ClientboundStopMovingSubLevelPacket
+            // - ClientboundRecentlySplitSubLevelPacket
+            // - ServerboundGizmoMoveSubLevelPacket
+            // 已恢复所有 TCP 数据包 - ClientSubLevel 已就绪，依赖可满足
+            // 以下包依赖未恢复的模块或存在 API 差异，暂时排除：
+            exclude 'dev/ryanhcode/sable/network/packets/tcp/ClientboundSableUDPActivationPacket.java'  // 依赖 UDP 系统（未恢复）
+            exclude 'dev/ryanhcode/sable/network/packets/tcp/ClientboundPhysicsPropertyPacket.java'  // 依赖 PhysicsBlockPropertiesDefinitionLoader（被排除）
+            exclude 'dev/ryanhcode/sable/network/packets/tcp/ClientboundFloatingBlockMaterialPacket.java'  // 依赖 STREAM_CODEC（1.16.5 不存在）
+            // ClientboundSableSnapshotDualPacket 和 ClientboundSableSnapshotInfoDualPacket 已恢复 - TCP 移动更新
+            // exclude 'dev/ryanhcode/sable/network/client/ClientSableInterpolationState.java'  // 已恢复 - ClientSubLevel 依赖
+            // exclude 'dev/ryanhcode/sable/network/client/ClientSubLevelPunchHelper.java'  // 已恢复 - mixin 稳定
+            // exclude 'dev/ryanhcode/sable/network/client/SubLevelSnapshotInterpolator.java'  // 已恢复 - 插值器依赖
+            // exclude 'dev/ryanhcode/sable/network/server/**'  // 目录不存在，已移除排除
+            // exclude 'dev/ryanhcode/sable/network/packets/ClientboundSableSnapshotDualPacket.java'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/network/packets/ClientboundSableSnapshotInfoDualPacket.java'  // 已恢复
+
+            // Plot system (complex) - Phase 1: restore core skeleton files
+            // exclude 'dev/ryanhcode/sable/sublevel/plot/**'  // restored core skeleton
+            // exclude 'dev/ryanhcode/sable/sublevel/plot/ServerLevelPlot.java'  // 已恢复骨架
+            // exclude 'dev/ryanhcode/sable/sublevel/plot/ClientLevelPlot.java'  // 依赖 ClientSubLevel - 已恢复 ClientSubLevel，但此类有其他依赖
+            // exclude 'dev/ryanhcode/sable/sublevel/plot/SubLevelPlayerChunkSender.java'  // 已恢复 - SubLevelTrackingSystem 依赖
+            exclude 'dev/ryanhcode/sable/sublevel/plot/HeatDataChunkSection.java'
+            exclude 'dev/ryanhcode/sable/sublevel/plot/heat/**'
+            // exclude 'dev/ryanhcode/sable/sublevel/plot/EmbeddedPlotLevelAccessor.java'  // 已恢复 - 1.16.5 适配完成
+            // exclude 'dev/ryanhcode/sable/mixin/plot/**'  // 逐步恢复中
+            // exclude 'dev/ryanhcode/sable/mixin/plot/lighting/LevelChunkMixin.java'  // 已恢复 - 服务端光照
+            // exclude 'dev/ryanhcode/sable/mixin/plot/lighting/BlockAndTintGetterMixin.java'  // 已恢复 - 接口兼容性已确认
+            exclude 'dev/ryanhcode/sable/mixin/plot/lighting/ClientPacketListenerMixin.java'  // 1.16.5: queueLightUpdate 方法映射缺失
+            exclude 'dev/ryanhcode/sable/mixin/plot/lighting/RenderChunkRegionMixin.java'  // skip - 空实现
+            exclude 'dev/ryanhcode/sable/mixin/plot/serialization/**'  // skip for now
+            // exclude 'dev/ryanhcode/sable/mixin/plot/ChunkMapMixin.java'  // 已恢复 - Plot 系统 ChunkManager
+            exclude 'dev/ryanhcode/sable/mixin/plot/ClientChunkCacheMixin.java'  // 1.16.5: @Inject 签名差异
+            // exclude 'dev/ryanhcode/sable/mixin/plot/ChunkMapMixin.java'  // 已恢复 - Plot 系统 ChunkManager
+            // exclude 'dev/ryanhcode/sable/mixin/plot/MinecraftMixin.java'  // 已恢复 - 客户端 tick
+            // exclude 'dev/ryanhcode/sable/mixin/plot/PlayerListMixin.java'  // 已恢复 - Plot 系统玩家列表
+            // exclude 'dev/ryanhcode/sable/mixin/plot/ServerChunkCacheMixin.java'  // restored - empty mixin
+            // exclude 'dev/ryanhcode/sable/mixin/plot/ServerLevelMixin.java'  // 已恢复 - Plot 系统服务端关卡
+            // exclude 'dev/ryanhcode/sable/mixin/plot/container/ServerLevelMixin.java'  // 已恢复 - server container
+            // exclude 'dev/ryanhcode/sable/mixin/plot/container/ClientLevelMixin.java'  // 已恢复 - 客户端容器
+            // exclude 'dev/ryanhcode/sable/mixin/plot/container/'  // 已恢复 - 只保留 ServerLevelMixin
+            // mixinterface/plot - Phase 1: keep SubLevelContainerHolder, exclude rest
+            exclude 'dev/ryanhcode/sable/mixinterface/plot/serialization/**'
+
+            // Storage system - Phase 1: keep base classes, exclude complex ones
+            exclude 'dev/ryanhcode/sable/sublevel/storage/debug/**'
+            exclude 'dev/ryanhcode/sable/sublevel/storage/holding/SubLevelHoldingChunk.java'
+            // exclude 'dev/ryanhcode/sable/sublevel/storage/holding/SubLevelHoldingChunkMap.java'  // 已恢复 - STUB CLASS
+            exclude 'dev/ryanhcode/sable/sublevel/storage/region/**'
+            exclude 'dev/ryanhcode/sable/sublevel/storage/serialization/SubLevelSerializer.java'
+            exclude 'dev/ryanhcode/sable/sublevel/storage/serialization/SubLevelStorage.java'
+            // exclude 'dev/ryanhcode/sable/sublevel/storage/serialization/SubLevelData.java'  // 已恢复 - 简单数据类
+            // exclude 'dev/ryanhcode/sable/sublevel/storage/HoldingSubLevel.java'  // 已恢复 - 依赖 SubLevelData
+            // exclude 'dev/ryanhcode/sable/sublevel/storage/SubLevelOccupancySavedData.java'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/sublevel/storage/SubLevelRemovalReason.java'  // 已恢复 - 简单枚举
+            exclude 'dev/ryanhcode/sable/sublevel/storage/SubLevelTicketsSavedData.java'  // 依赖 NbtOps，1.16.5 没有
+            // exclude 'dev/ryanhcode/sable/sublevel/storage/holding/SavedSubLevelPointer.java'  // 已恢复 - 简单数据类
+            // exclude 'dev/ryanhcode/sable/sublevel/storage/holding/GlobalSavedSubLevelPointer.java'  // 已恢复 - 已移除 Codec 依赖，改用简单 NBT 读写
+
+            // Sublevel system - 已恢复 SubLevelTrackingSystem
+            // exclude 'dev/ryanhcode/sable/sublevel/system/**'  // SubLevelTrackingSystem 已恢复
+            // exclude 'dev/ryanhcode/sable/sublevel/system/SubLevelTrackingSystem.java'  // 已恢复 - 数据包已恢复
+            // exclude 'dev/ryanhcode/sable/sublevel/system/SubLevelPhysicsSystem.java'  // 物理系统 - 已恢复
+            exclude 'dev/ryanhcode/sable/sublevel/system/ticket/**'  // Ticket 系统
+
+            // Floating block physics - 逐个恢复，先恢复纯数据类
+            // exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingBlockMaterial.java'  // 已恢复 - 纯数据类
+            exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingBlockCluster.java'
+            exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingBlockController.java'
+            exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingBlockData.java'
+            exclude 'dev/ryanhcode/sable/physics/floating_block/FloatingClusterContainer.java'  // 依赖过多，暂排除
+            // block_properties - 逐个恢复，先排除复杂的
+            // exclude 'dev/ryanhcode/sable/physics/config/block_properties/PhysicsBlockPropertyTypes.java'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/physics/config/block_properties/BlockStateConditionSet.java'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/physics/config/block_properties/PhysicsBlockPropertiesDefinition.java'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/physics/config/block_properties/PhysicsBlockPropertyHelper.java'  // 已恢复
+            exclude 'dev/ryanhcode/sable/physics/config/block_properties/PhysicsBlockPropertiesDefinitionLoader.java'  // 依赖 1.18+ API
+            // exclude 'dev/ryanhcode/sable/physics/chunk/**'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/physics/impl/**'  // 已恢复
+            exclude 'dev/ryanhcode/sable/physics/ReactionWheelManager.java'
+            // exclude 'dev/ryanhcode/sable/physics/config/PhysicsConfigData.java'  // 已恢复
+
+            // Entity collision
+            // exclude 'dev/ryanhcode/sable/sublevel/entity_collision/**'  // 已恢复 - 实体碰撞系统核心
+
+            // Various utilities with many dependencies
+            // exclude 'dev/ryanhcode/sable/util/LevelAccelerator.java'  // 已恢复 - 实体碰撞系统依赖
+            // exclude 'dev/ryanhcode/sable/util/SableBufferUtils.java'
+            // exclude 'dev/ryanhcode/sable/util/SableMathUtils.java'
+            exclude 'dev/ryanhcode/sable/util/SubLevelInclusiveLevelEntityGetter.java'
+            exclude 'dev/ryanhcode/sable/util/SublevelRenderOffsetHelper.java'
+            exclude 'dev/ryanhcode/sable/util/SchematicLoader.java'
+
+            // Active companion - 尝试恢复，修复 1.17+ API
+            // exclude 'dev/ryanhcode/sable/ActiveSableCompanion.java'
+
+            // API event/entity/particle/schematic/math
+            // exclude 'dev/ryanhcode/sable/api/event/**'  // 已恢复 SableSubLevelContainerReadyEvent
+            exclude 'dev/ryanhcode/sable/api/event/SablePrePhysicsTickEvent.java'  // 依赖 SubLevelPhysicsSystem
+            exclude 'dev/ryanhcode/sable/api/event/SablePostPhysicsTickEvent.java'  // 依赖 SubLevelPhysicsSystem
+            // exclude 'dev/ryanhcode/sable/api/entity/**'  // 已恢复 - 实体碰撞系统依赖
+            exclude 'dev/ryanhcode/sable/api/particle/**'
+            exclude 'dev/ryanhcode/sable/api/schematic/**'
+            // exclude 'dev/ryanhcode/sable/api/math/**'  // 恢复 - 纯数学类，依赖少
+            // exclude 'dev/ryanhcode/sable/api/SubLevelHelper.java'  // 已恢复 - ActiveSableCompanion 依赖
+            exclude 'dev/ryanhcode/sable/api/block/propeller/**'
+            // exclude 'dev/ryanhcode/sable/api/block/BlockEntitySubLevelActor.java'  // 已恢复 - SubLevelHelper 依赖
+            // exclude 'dev/ryanhcode/sable/api/block/BlockEntitySubLevelReactionWheel.java'  // 恢复 - 已移除 PhysicsBlockPropertyTypes 依赖
+            // exclude 'dev/ryanhcode/sable/api/block/BlockSubLevelDynamicCollider.java'  // 恢复 - 依赖 VoxelColliderData
+            // exclude 'dev/ryanhcode/sable/api/block/BlockWithSubLevelCollisionCallback.java'  // 已恢复 - Impact 系统依赖
+
+            // Mixinterface - 细粒度排除，逐步恢复
+            exclude 'dev/ryanhcode/sable/mixinterface/sublevel/**'
+            exclude 'dev/ryanhcode/sable/mixinterface/network/**'
+            // exclude 'dev/ryanhcode/sable/mixinterface/entity/**'  // 已恢复 - 实体相关接口
+            // 实体粘性系统接口 - 已恢复
+            // exclude 'dev/ryanhcode/sable/mixinterface/entity/entities_stick_sublevels/EntityStickExtension.java'
+            // exclude 'dev/ryanhcode/sable/mixinterface/entity/entities_stick_sublevels/LivingEntityStickExtension.java'
+            // exclude 'dev/ryanhcode/sable/mixinterface/entity/entities_stick_sublevels/packet_mixin/**'
+            // exclude 'dev/ryanhcode/sable/mixinterface/entity/entities_stick_sublevels/player/**'
+            // 路径寻找系统 - 逐步恢复
+            // exclude 'dev/ryanhcode/sable/mixinterface/entity/pathfinding/PathExtension.java'  // 恢复 - Path 接口
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/FlyNodeEvaluatorMixin.java'
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/GroundPathNavigationMixin.java'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/PathMixin.java'  // 恢复 - 路径寻找系统
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/PathNavigationMixin.java'
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/PathfindingContextMixin.java'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/RandomPosMixin.java'  // 恢复 - 随机位置生成
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/WalkNodeEvaluatorMixin.java'
+            // exclude 'dev/ryanhcode/sable/mixinterface/entity/entity_collision/**'  // 已恢复 - 实体碰撞上下文接口
+            // exclude 'dev/ryanhcode/sable/mixinterface/entity/entity_sublevel_collision/**'  // 已恢复 - 实体碰撞系统 mixinterface
+            // exclude 'dev/ryanhcode/sable/mixinterface/entity/entity_sublevel_collision/EntityMovementExtension.java'  // 已恢复 - 实体碰撞系统依赖
+            // exclude 'dev/ryanhcode/sable/mixinterface/entity/entity_sublevel_collision/LivingEntityMovementExtension.java'  // 已恢复 - 实体碰撞系统依赖
+
+            // ServerSubLevel and ClientSubLevel
+            // exclude 'dev/ryanhcode/sable/sublevel/ServerSubLevel.java'  // 已恢复骨架
+            // exclude 'dev/ryanhcode/sable/sublevel/ClientSubLevel.java'  // 已恢复 - 渲染系统依赖
+
+            // Mixins - 细粒度排除，逐步恢复
+            // 已恢复的 mixin 从排除列表中移除
+            // exclude 'dev/ryanhcode/sable/mixin/assembly/**'  // 已恢复 - 1.16.5: clear() → clearContent()
+            exclude 'dev/ryanhcode/sable/mixin/block_decal_render/**'
+            exclude 'dev/ryanhcode/sable/mixin/block_placement/**'
+            // exclude 'dev/ryanhcode/sable/mixin/block_properties/**'  // 已恢复 - BlockStateMixin
+            exclude 'dev/ryanhcode/sable/mixin/camera/**'
+            // exclude 'dev/ryanhcode/sable/mixin/chunk_container_replacement/**'  // 尝试恢复 - 空 mixin
+            // exclude 'dev/ryanhcode/sable/mixin/climbing_sub_levels/**'  // 已恢复
+            exclude 'dev/ryanhcode/sable/mixin/clip_overwrite/**'
+            exclude 'dev/ryanhcode/sable/mixin/command/**'
+            exclude 'dev/ryanhcode/sable/mixin/compatibility/**'
+            exclude 'dev/ryanhcode/sable/mixin/conduit/ConduitRendererMixin.java'  // 依赖客户端渲染类，暂时排除
+            exclude 'dev/ryanhcode/sable/mixin/config/**'  // shaders field doesn't exist in 1.16.5
+            // exclude 'dev/ryanhcode/sable/mixin/death_message/**'  // 恢复 - 死亡消息
+            // exclude 'dev/ryanhcode/sable/mixin/stop_lightning/**'  // 恢复 - 阻止闪电
+            // exclude 'dev/ryanhcode/sable/mixin/explosion/**'  // 恢复 - 爆炸
+            exclude 'dev/ryanhcode/sable/mixin/debug_render/**'
+            exclude 'dev/ryanhcode/sable/mixin/dynamic_directional_shading/**'
+            // exclude 'dev/ryanhcode/sable/mixin/enchanting_table/**'  // 恢复 - 附魔台
+            // exclude 'dev/ryanhcode/sable/mixin/entity/**'  // 暂时全部排除，逐个恢复
+            exclude 'dev/ryanhcode/sable/mixin/entity/arrows_hit_blocks/**'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entities_in_blocks/**'  // 已恢复 - 实体在方块内检测
+            // 实体粘性系统 - 已恢复
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entities_stick_sublevels/EntityMixin.java'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entities_stick_sublevels/LivingEntityMixin.java'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entities_stick_sublevels/ServerEntityMixin.java'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entities_stick_sublevels/ClientPacketListenerMixin.java'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entities_stick_sublevels/EntityRenderDispatcherMixin.java'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entities_stick_sublevels/effects/**'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entities_stick_sublevels/packet_mixin/**'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entities_stick_sublevels/player/**'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entities_turn_with_sub_levels/**'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_aabb_lookup/**'  // 尝试恢复 - 空 mixin
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_ai/**'  // 恢复 - 实体AI（吃草目标）
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_collision/**'  // 已恢复 - 碰撞上下文优化
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_interaction/**'  // 依赖 LevelPoseProviderExtension(SubLevel)，暂时排除
+            // 实体踢出系统 - 逐步恢复
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_kicking/BlockMixin.java'  // 依赖 SubLevelHelper
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_kicking/ServerLevelMixin.java'  // 恢复 - 服务端实体踢出
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_leashing/**'  // 已恢复 LeashableMixin
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_leashing/EntityRendererMixin.java'  // 客户端，使用 @Local sugar
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/FlyNodeEvaluatorMixin.java'
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/GroundPathNavigationMixin.java'
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/PathNavigationMixin.java'
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/PathfindingContextMixin.java'
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/WalkNodeEvaluatorMixin.java'
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_rendering/**'
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_rotations_and_riding/**'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/**'  // 已恢复 - 实体子关卡碰撞
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/CameraMixin.java'  // 依赖客户端类
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/EntityMixin.java'  // 已恢复 - 实体碰撞核心
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/LivingEntityMixin.java'  // 已恢复 - 生物实体碰撞
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/ItemEntityMixin.java'  // 已恢复 - 物品实体碰撞
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/ServerGamePacketListenerImplMixin.java'  // 已恢复 - 服务端数据包监听器
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/PlayerMixin.java'  // 依赖过多
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/AbstractMinecartMixin.java'  // 已恢复 - 修复类名
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_swimming/**'
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_tracking/**'
+            // exclude 'dev/ryanhcode/sable/mixin/entity/entity_unloading/**'  // 恢复 - 空 mixin（1.16.5 无 PersistentEntitySectionManager）
+            // exclude 'dev/ryanhcode/sable/mixin/entity/falling_block/**'  // 已恢复 - 下落方块实体
+            // exclude 'dev/ryanhcode/sable/mixin/entity/parrot/**'  // 恢复 - 鹦鹉实体
+            // exclude 'dev/ryanhcode/sable/mixin/entity/projectile/**'  // 已恢复 - 弹射物系统
+            // exclude 'dev/ryanhcode/sable/mixin/entity/server_entities_tick/**'  // 尝试恢复 - 空 mixin
+            exclude 'dev/ryanhcode/sable/mixin/entity/sublevels_block_sky/**'
+            exclude 'dev/ryanhcode/sable/mixin/entity/tamed_teleport/**'  // 1.16.5 兼容性问题，暂时排除
+            // exclude 'dev/ryanhcode/sable/mixin/entity/teleport_players/**'  // 恢复 - 玩家传送
+            // exclude 'dev/ryanhcode/sable/mixin/entity/tnt_jumps/**'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/mixin/entity/trident/**'  // 恢复 - 三叉戟实体
+            // exclude 'dev/ryanhcode/sable/mixin/explosion/**'  // 尝试恢复 - 简单 mixin
+            // exclude 'dev/ryanhcode/sable/mixin/extension/**'  // 已恢复 - EntityMixin
+            // exclude 'dev/ryanhcode/sable/mixin/fluids_on_sub_levels/**'  // 恢复 - 流体在子关卡
+            exclude 'dev/ryanhcode/sable/mixin/game_test/**'
+            // exclude 'dev/ryanhcode/sable/mixin/impact/**'  // 已恢复 - TntBlockMixin, BellBlockMixin, BeehiveBlockMixin
+            // exclude 'dev/ryanhcode/sable/mixin/interaction_distance/**'  // 恢复 - 交互距离
+            // exclude 'dev/ryanhcode/sable/mixin/level_accelerator/**'  // 已恢复 - ServerChunkCacheAccessor
+            // exclude 'dev/ryanhcode/sable/mixin/loaded_chunk_debug/LevelChunkMixin.java'  // 尝试恢复 - 服务端简单
+            exclude 'dev/ryanhcode/sable/mixin/loaded_chunk_debug/BlockUpdatePacketMixin.java'  // 客户端
+            exclude 'dev/ryanhcode/sable/mixin/loaded_chunk_debug/ChunkBorderRendererMixin.java'  // 客户端渲染
+            exclude 'dev/ryanhcode/sable/mixin/loaded_chunk_debug/ClientChunkCacheStorageAccessor.java'  // 1.16.5: ChunkArray 是私有内部类
+            exclude 'dev/ryanhcode/sable/mixin/particle/**'
+            // exclude 'dev/ryanhcode/sable/mixin/physics/**'  // 尝试恢复 - ServerLevelMixin 简单
+            exclude 'dev/ryanhcode/sable/mixin/player_freezing/**'
+            exclude 'dev/ryanhcode/sable/mixin/player_standup/**'
+            // exclude 'dev/ryanhcode/sable/mixin/plot/**'  // gradually restoring
+            // exclude 'dev/ryanhcode/sable/mixin/plot/lighting/LevelChunkMixin.java'  // 已恢复 - 服务端光照
+            // exclude 'dev/ryanhcode/sable/mixin/plot/lighting/BlockAndTintGetterMixin.java'  // 已恢复 - 接口兼容性已确认
+            exclude 'dev/ryanhcode/sable/mixin/plot/lighting/ClientPacketListenerMixin.java'  // 1.16.5: queueLightUpdate 方法映射缺失
+            exclude 'dev/ryanhcode/sable/mixin/plot/lighting/RenderChunkRegionMixin.java'  // skip - 空实现
+            exclude 'dev/ryanhcode/sable/mixin/plot/serialization/**'  // skip for now
+            // exclude 'dev/ryanhcode/sable/mixin/plot/ChunkMapMixin.java'  // 已恢复 - Plot 系统 ChunkManager
+            exclude 'dev/ryanhcode/sable/mixin/plot/ClientChunkCacheMixin.java'  // 1.16.5: @Inject 签名差异
+            // exclude 'dev/ryanhcode/sable/mixin/plot/ChunkMapMixin.java'  // 已恢复 - Plot 系统 ChunkManager
+            // exclude 'dev/ryanhcode/sable/mixin/plot/MinecraftMixin.java'  // 已恢复 - 客户端 tick
+            // exclude 'dev/ryanhcode/sable/mixin/plot/PlayerListMixin.java'  // 已恢复 - Plot 系统玩家列表
+            // exclude 'dev/ryanhcode/sable/mixin/plot/ServerChunkCacheMixin.java'  // restored - empty mixin
+            // exclude 'dev/ryanhcode/sable/mixin/plot/ServerLevelMixin.java'  // 已恢复 - Plot 系统服务端关卡
+            // exclude 'dev/ryanhcode/sable/mixin/plot/container/ServerLevelMixin.java'  // restored - server container
+            // exclude 'dev/ryanhcode/sable/mixin/plot/container/ClientLevelMixin.java'  // 已恢复 - 客户端容器
+            // exclude 'dev/ryanhcode/sable/mixin/portal/EntityMixin.java'  // 空 mixin，尝试恢复
+            exclude 'dev/ryanhcode/sable/mixin/portal/NetherPortalBlockMixin.java'  // 依赖复杂，暂时排除
+            // exclude 'dev/ryanhcode/sable/mixin/prevent_freezing/**'  // 已恢复 - ActiveSableCompanion 已就绪
+            // exclude 'dev/ryanhcode/sable/mixin/prevent_overgrowth/**'
+            // exclude 'dev/ryanhcode/sable/mixin/punching/**'  // 已恢复 punching mixins
+            // exclude 'dev/ryanhcode/sable/mixin/recoil/**'
+            // exclude 'dev/ryanhcode/sable/mixin/respawn_point/**'  // 已恢复
+            exclude 'dev/ryanhcode/sable/mixin/respawn_point/sleeping/**'  // 客户端依赖
+            exclude 'dev/ryanhcode/sable/mixin/sculk_vibrations/**'
+            // exclude 'dev/ryanhcode/sable/mixin/sign_interaction/**'  // 已恢复
+            exclude 'dev/ryanhcode/sable/mixin/sky_light_shadow/**'
+            // exclude 'dev/ryanhcode/sable/mixin/stop_lightning/**'  // 尝试恢复
+            exclude 'dev/ryanhcode/sable/mixin/stop_rain/**'
+            // exclude 'dev/ryanhcode/sable/mixin/sublevel_render/**'  // 已恢复 RenderSectionAccessor (其他子目录已单独排除)
+            // exclude 'dev/ryanhcode/sable/mixin/sublevel_render/BlockEntityRenderDispatcherMixin.java'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/mixin/sublevel_render/LevelRendererMixin.java'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/mixin/sublevel_render/RenderSectionMixin.java'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/mixin/sublevel_render/impl/vanilla/LevelRendererMixin.java'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/mixin/sublevel_render/impl/vanilla/ViewAreaMixin.java'  // 已恢复
+            exclude 'dev/ryanhcode/sable/mixin/sublevel_sounds/**'
+            // exclude 'dev/ryanhcode/sable/mixin/toast/**'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/mixin/tracking_points/**'  // 已恢复
+            exclude 'dev/ryanhcode/sable/mixin/udp/**'
+            // exclude 'dev/ryanhcode/sable/mixin/voxel_shape_iteration/**'  // 已恢复
+            // exclude 'dev/ryanhcode/sable/mixin/voxel_shape_iteration/VoxelShapeMixin.java'  // 已恢复
+            exclude 'dev/ryanhcode/sable/mixin/water_occlusion/**'
+            // exclude 'dev/ryanhcode/sable/mixin/world_border/**'
+
+            // API sublevel - Phase 1: keep base interfaces, exclude complex ones
+            // exclude 'dev/ryanhcode/sable/api/sublevel/ClientSubLevelContainer.java'  // 客户端，依赖 ClientSubLevel - 已恢复 ClientSubLevel
+            exclude 'dev/ryanhcode/sable/api/sublevel/KinematicContraption.java'  // 依赖过多，暂排除
+            // exclude 'dev/ryanhcode/sable/api/sublevel/SubLevelTicketLoadingSystem.java'  // 已恢复
+            // 已恢复的 Ticket 数据类：
+            // exclude 'dev/ryanhcode/sable/api/sublevel/ticket/SubLevelTicketInfo.java'
+            // exclude 'dev/ryanhcode/sable/api/sublevel/ticket/SubLevelLoadingTicket.java'
+            // exclude 'dev/ryanhcode/sable/api/sublevel/ticket/SubLevelLoadingTicketType.java'
+
+            // SableAttributes - 已恢复，1.16.5 适配完成，仅依赖原版 API
+            // exclude 'dev/ryanhcode/sable/index/SableAttributes.java'
+
+            // Forge entry point
+            // exclude 'dev/ryanhcode/sable/forge/SableForge.java'
+            // exclude 'dev/ryanhcode/sable/forge/SableForgeClient.java'
+            // exclude 'dev/ryanhcode/sable/forge/platform/**'
+            // exclude 'dev/ryanhcode/sable/forge/platform/SablePlotPlatformImpl.java'
+            // exclude 'dev/ryanhcode/sable/forge/platform/SableLoaderPlatformImpl.java'
+
+            // Index classes (may depend on excluded code)
+            // exclude 'dev/ryanhcode/sable/index/SableToasts.java'
+
+            // Mixinterface classes with missing dependencies
+            // exclude 'dev/ryanhcode/sable/mixinterface/block_properties/**'  // 已恢复 - BlockStateExtension
+            exclude 'dev/ryanhcode/sable/mixinterface/particle/**'
+            // exclude 'dev/ryanhcode/sable/physics/config/FloatingBlockMaterialDataHandler.java'  // 已恢复
+
+            // SableCompanion (has API incompatibilities)
+            // exclude 'dev/ryanhcode/sable/ActiveSableCompanion.java'  // 已恢复 - 修复 1.17+ API
+            // exclude 'dev/ryanhcode/sable/companion/SableCompanion.java'  // 已恢复 - 实体碰撞系统依赖
+        }
+        resources {
+            srcDir 'src/generated/resources'
+        }
+    }
+}
+
+mixin {
+    add sourceSets.main, "sable.refmap.json"
+}
+
+repositories {
+    mavenLocal()
+    maven {
+        name = "Progwml6 maven"
+        url = "https://dvs1.progwml6.com/files/maven/"
+    }
+    maven {
+        name = "blamejared"
+        url = "https://maven.blamejared.com/"
+    }
+    maven {
+        name = "tterrag maven"
+        url = "https://maven.tterrag.com/"
+    }
+    maven {
+        url = "https://www.cursemaven.com"
+        content {
+            includeGroup "curse.maven"
+        }
+    }
+    maven {
+        url = "https://repo.spongepowered.org/repository/maven-public/"
+    }
+}
+
+configurations {
+    shade
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    implementation "org.jetbrains:annotations:24.0.1"
+
+    implementation "org.joml:joml:${joml_version}"
+    shade "org.joml:joml:${joml_version}"
+
+    annotationProcessor "io.github.llamalad7:mixinextras-common:${mixinextras_version}"
+    annotationProcessor "org.spongepowered:mixin:0.8.4:processor"
+    compileOnly "io.github.llamalad7:mixinextras-common:${mixinextras_version}"
+    implementation "io.github.llamalad7:mixinextras-forge:${mixinextras_version}"
+    shade "io.github.llamalad7:mixinextras-common:${mixinextras_version}"
+
+    // LZ4 for Rapier natives decompression
+    implementation "org.lz4:lz4-java:1.8.0"
+    shade "org.lz4:lz4-java:1.8.0"
+
+    compileOnly fg.deobf("mezz.jei:jei-1.16.5:${jei_version}:api")
+
+    // Flywheel - optional, for advanced OpenGL rendering when available
+    // Users can install Flywheel for better rendering performance
+    // compileOnly fg.deobf("com.jozufozu.flywheel:flywheel-1.16:0.2.5")
+}
+
+jar {
+    archiveClassifier = 'slim'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest {
+        attributes([
+            "Specification-Title": "sable",
+            "Specification-Vendor": "ryanhcode",
+            "Specification-Version": "1",
+            "Implementation-Title": project.name,
+            "Implementation-Version": "${version}",
+            "Implementation-Vendor": "ryanhcode",
+            "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
+            "MixinConfigs": "sable.mixins.json"
+        ])
+    }
+}
+
+shadowJar {
+    archiveClassifier = ''
+    configurations = [project.configurations.shade]
+    relocate 'org.joml', 'dev.ryanhcode.sable.repack.joml'
+    relocate 'com.tterrag.registrate', 'dev.ryanhcode.sable.repack.registrate'
+    relocate 'com.llamalad7.mixinextras', 'dev.ryanhcode.sable.repack.mixinextras'
+    relocate 'net.jpountz.lz4', 'dev.ryanhcode.sable.repack.lz4'
+    // Fix duplicate refmap entries
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+reobf {
+    shadowJar {}
+}
+
+task sourcesJar(type: Jar) {
+    from sourceSets.main.allSource
+    archiveBaseName.set(project.archivesBaseName)
+    archiveVersion.set("${project.version}")
+    archiveClassifier.set('sources')
+}
+
+artifacts {
+    archives jar, shadowJar, sourcesJar
+}
+
+publishing {
+    tasks.publish.dependsOn 'build'
+    publications {
+        mavenJava(MavenPublication) {
+            artifactId 'sable'
+            artifact shadowJar
+            artifact sourcesJar
+        }
+    }
+    repositories {
+        mavenLocal()
+    }
+}

@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "#forge:stones",
+    "#forge:cobblestone",
+    "minecraft:blackstone",
+    "minecraft:basalt",
+    "minecraft:polished_basalt",
+    "minecraft:obsidian",
+    "minecraft:crying_obsidian"
+  ]
+}

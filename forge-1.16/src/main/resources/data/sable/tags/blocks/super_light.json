@@ -1,0 +1,32 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:wool",
+    "#minecraft:wooden_slabs",
+    "#minecraft:wooden_stairs",
+    "#minecraft:fences",
+    "#minecraft:fence_gates",
+    "#minecraft:trapdoors",
+    "#minecraft:doors",
+    "#minecraft:carpets",
+    "#minecraft:leaves",
+    "#minecraft:saplings",
+    "#forge:glass_panes",
+    "#forge:ladders",
+    "minecraft:ladder",
+    "minecraft:iron_bars",
+    "#forge:fence_gates",
+    "minecraft:cocoa",
+    "minecraft:lily_pad",
+    "minecraft:turtle_egg",
+    "minecraft:snow",
+    "minecraft:bamboo",
+    "minecraft:sea_pickle",
+    "minecraft:chain",
+    "minecraft:flower_pot",
+    "minecraft:end_rod",
+    "minecraft:lantern",
+    "minecraft:soul_lantern",
+    "#sable:diode"
+  ]
+}

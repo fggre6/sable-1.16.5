@@ -1,0 +1,48 @@
+package dev.ryanhcode.sable.physics.impl.rapier.collider;
+
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockReader;
+import net.minecraft.block.Blocks;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.block.BlockState;
+import net.minecraft.fluid.FluidState;
+import net.minecraft.fluid.Fluids;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import java.util.Objects;
+
+/**
+ * Physics data is specific for each block regardless of where it's placed or what possible block entity state may exist.
+ * This class makes sure any blocks that attempt to change state based on their neighbors will not cause crashes.
+ */
+@ApiStatus.Internal
+public final class PhysicsColliderBlockGetter implements IBlockReader {
+
+    private final IBlockReader level;
+    private BlockState state;
+
+    public PhysicsColliderBlockGetter(final IBlockReader level) {
+        this.level = level;
+        this.state = Blocks.AIR.defaultBlockState();
+    }
+
+    public void setup(final BlockState state) {
+        this.state = Objects.requireNonNull(state, "state");
+    }
+
+    @Override
+    public @Nullable TileEntity getBlockEntity(final @NotNull BlockPos pos) {
+        return null;
+    }
+
+    @Override
+    public @NotNull BlockState getBlockState(@NotNull final BlockPos pos) {
+        return BlockPos.ZERO.equals(pos) ? this.state : Blocks.AIR.defaultBlockState();
+    }
+
+    @Override
+    public @NotNull FluidState getFluidState(@NotNull final BlockPos pos) {
+        return BlockPos.ZERO.equals(pos) ? this.state.getFluidState() : Fluids.EMPTY.defaultFluidState();
+    }
+}

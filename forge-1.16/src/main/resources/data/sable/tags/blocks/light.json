@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:planks",
+    "#minecraft:logs",
+    "#minecraft:slabs",
+    "#minecraft:stairs",
+    "minecraft:piston_head",
+    "minecraft:barrel",
+    "minecraft:chest",
+    "minecraft:bamboo",
+    "#forge:chests/wooden"
+  ]
+}

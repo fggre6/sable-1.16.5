@@ -1,0 +1,24 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:fences",
+    "#minecraft:fence_gates",
+    "#minecraft:trapdoors",
+    "#minecraft:doors",
+    "#minecraft:carpets",
+    "#forge:glass_panes",
+    "#forge:ladders",
+    "minecraft:ladder",
+    "minecraft:iron_bars",
+    "#forge:fence_gates",
+    "minecraft:cocoa",
+    "minecraft:bamboo",
+    "minecraft:sea_pickle",
+    "minecraft:chain",
+    "minecraft:flower_pot",
+    "minecraft:end_rod",
+    "minecraft:lantern",
+    "minecraft:soul_lantern",
+    "#sable:diode"
+  ]
+}

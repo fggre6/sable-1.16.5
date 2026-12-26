@@ -1,0 +1,42 @@
+modLoader="javafml"
+loaderVersion="[36,)"
+issueTrackerURL="https://github.com/ryanhcode/sable/issues"
+license="PolyForm Shield License 1.0.0"
+
+[[mods]]
+modId="sable"
+version="2.0.3"
+displayName="Sable"
+authors="RyanHCode"
+credits="Ocelot, Eriksonn, Cyvack, Bee, Kyan, Cake, Rhyguy1"
+description='''
+Interactive moving block structures with physics.'''
+logoFile="icon.png"
+logoBlur=false
+
+[[mixins]]
+config="sable.mixins.json"
+
+[[mixins]]
+config="sable-forge.mixins.json"
+
+[[dependencies.sable]]
+    modId="forge"
+    mandatory=true
+    versionRange="[36.2.0,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.sable]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.16.5,1.17)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.sable]]
+    modId="jei"
+    mandatory=false
+    versionRange="[7.7.0,)"
+    ordering="AFTER"
+    side="BOTH"

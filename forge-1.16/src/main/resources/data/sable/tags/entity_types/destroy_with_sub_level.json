@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "#sable:super_glue",
+    "#sable:create_contraption"
+  ]
+}

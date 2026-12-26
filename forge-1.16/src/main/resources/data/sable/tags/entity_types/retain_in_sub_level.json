@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "#sable:create_contraption",
+    "#sable:super_glue",
+    "#sable:wall_entities",
+    "minecraft:snow_golem",
+    "minecraft:armor_stand",
+    "minecraft:minecart",
+    "minecraft:hopper_minecart",
+    "minecraft:chest_minecart",
+    "minecraft:furnace_minecart",
+    "minecraft:tnt_minecart",
+    "minecraft:command_block_minecart",
+    "minecraft:leash_knot"
+  ]
+}

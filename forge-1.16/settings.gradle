@@ -1,0 +1,7 @@
+rootProject.name = 'sable-forge-1.16'
+
+// Build order: Flywheel -> Sable
+// Use mavenLocal for cross-project dependencies (avoids composite build recursion)
+// First build Flywheel with: gradlew publishToMavenLocal
+
+// Flywheel should be published to mavenLocal first
