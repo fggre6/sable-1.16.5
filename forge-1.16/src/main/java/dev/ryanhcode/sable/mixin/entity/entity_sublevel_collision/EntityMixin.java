@@ -1,7 +1,5 @@
 package dev.ryanhcode.sable.mixin.entity.entity_sublevel_collision;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import dev.ryanhcode.sable.companion.math.BoundingBox3d;
@@ -77,14 +75,19 @@ public abstract class EntityMixin implements EntityMovementExtension {
     @Unique
     private BlockPos sable$inBlockStatePos = BlockPos.ZERO;
 
-    @WrapOperation(method = "move(Lnet/minecraft/entity/MoverType;Lnet/minecraft/util/math/vector/Vector3d;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;setOnGround(Z)V"))
-    public void sable$moveInjectSetOnGround(final Entity instance, final boolean bl, final Operation<Void> original) {
+    // 1.16.5 Entity#move assigns onGround directly via PUTFIELD instead of calling
+    // setOnGround(Z)V (which only exists in newer versions). Inject right after that write.
+    @Inject(method = "move(Lnet/minecraft/entity/MoverType;Lnet/minecraft/util/math/vector/Vector3d;)V",
+            at = @At(value = "FIELD", target = "Lnet/minecraft/entity/Entity;onGround:Z", ordinal = 0, shift = At.Shift.AFTER))
+    public void sable$moveInjectSetOnGround(final MoverType moverType, final Vector3d vec3, final CallbackInfo ci) {
+        if (this.sable$collisionInfo == null) {
+            return;
+        }
+
         this.field_70123_F = this.sable$collisionInfo.horizontalCollision;
         this.field_70124_G = this.sable$collisionInfo.verticalCollision;
         this.field_70122_E = this.sable$collisionInfo.verticalCollisionBelow;
         this.sable$minorHorizontalCollision = this.sable$collisionInfo.minorHorizontalCollision;
-
-        original.call(instance, this.field_70122_E);
     }
 
     @WrapOperation(method = "move(Lnet/minecraft/entity/MoverType;Lnet/minecraft/util/math/vector/Vector3d;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/block/Block;updateEntityAfterFallOn(Lnet/minecraft/world/IBlockReader;Lnet/minecraft/entity/Entity;)V"))
