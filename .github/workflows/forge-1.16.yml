@@ -75,47 +75,50 @@ jobs:
   server-smoke:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     continue-on-error: true
-    defaults:
-      run:
-        working-directory: forge-1.16
-        shell: bash
     steps:
-      - name: Checkout sources
-        uses: actions/checkout@v6
-
       - name: Setup Java 8
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '8'
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+      - name: Download built mod jar
+        uses: actions/download-artifact@v4
+        with:
+          name: sable-forge-1.16.5-${{ github.sha }}
+          path: smoke-server/mods
 
-      - name: Accept Minecraft EULA for smoke test
+      - name: Install Forge 1.16.5 dedicated server
+        shell: bash
         run: |
-          mkdir -p run/server
-          printf 'eula=true\n' > run/server/eula.txt
+          cd smoke-server
+          curl -L -sS -o forge-installer.jar "https://maven.minecraftforge.net/net/minecraftforge/forge/1.16.5-36.2.42/forge-1.16.5-36.2.42-installer.jar"
+          java -jar forge-installer.jar --installServer
+          printf 'eula=true\n' > eula.txt
 
       - name: Boot dedicated server briefly
+        shell: bash
         run: |
-          chmod +x ./gradlew
-          timeout 240 ./gradlew runServer --no-daemon > server-smoke.log 2>&1 || true
+          cd smoke-server
+          chmod +x run.sh
+          timeout 180 ./run.sh nogui > server-smoke.log 2>&1 || true
           echo "---- key lines ----"
-          grep -E "Done \(|ERROR|Mixin apply|Exception|Caused by" server-smoke.log | head -120 || true
+          grep -E "Done \(|ERROR|Mixin apply|Exception|Caused by|SABLE" server-smoke.log | head -160 || true
           if grep -q "Done (" server-smoke.log; then
             echo "SERVER_STARTED_OK"
           else
             echo "SERVER_NOT_READY"
           fi
 
-      - name: Upload smoke test log
+      - name: Upload smoke test logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: sable-forge-1.16.5-smoke-${{ github.sha }}
-          path: forge-1.16/server-smoke.log
+          path: |
+            smoke-server/server-smoke.log
+            smoke-server/logs/latest.log
           if-no-files-found: ignore
           retention-days: 7
