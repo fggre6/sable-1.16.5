@@ -460,6 +460,8 @@ public class ActiveSableCompanion implements SableCompanion {
 
     @Override
     public World getClientLevel() {
-        throw new UnsupportedOperationException("Should not be called");
+        // 1.16.5: client sub-levels are not ported; getContainingClient() expects
+        // null here so it degrades to "no containing client sub-level" instead of throwing.
+        return null;
     }
 }

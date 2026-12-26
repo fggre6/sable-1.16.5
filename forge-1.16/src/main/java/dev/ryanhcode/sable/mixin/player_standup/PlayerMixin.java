@@ -28,7 +28,7 @@ public class PlayerMixin {
             )
     )
     private boolean sable$canEnterPoseWithSubLevels(final PlayerEntity instance, final Pose pose, final Operation<Boolean> original) {
-        if (!original.call(pose)) {
+        if (!original.call(instance, pose)) {
             return false;
         }
 

@@ -73,19 +73,25 @@ public abstract class EntityMixin {
         }
     }
 
+    // 1.16.5 spawnSprintParticle calls getX/getY/getZ at the very start (to compute
+    // blockPos) BEFORE the @Inject at World.getBlockState sets localPosition. Fall back
+    // to the real coordinates while localPosition is still null.
     @Redirect(method = "spawnSprintParticle", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;getX()D"))
     private double sable$getX(final Entity entity, @Share("localPosition") final LocalRef<org.joml.Vector3d> localPosition) {
-        return localPosition.get().x;
+        final org.joml.Vector3d pos = localPosition.get();
+        return pos == null ? entity.getX() : pos.x;
     }
 
     @Redirect(method = "spawnSprintParticle", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;getZ()D"))
     private double sable$getZ(final Entity entity, @Share("localPosition") final LocalRef<org.joml.Vector3d> localPosition) {
-        return localPosition.get().z;
+        final org.joml.Vector3d pos = localPosition.get();
+        return pos == null ? entity.getZ() : pos.z;
     }
 
     @Redirect(method = "spawnSprintParticle", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;getY()D"))
     private double sable$getY(final Entity entity, @Share("localPosition") final LocalRef<org.joml.Vector3d> localPosition) {
-        return localPosition.get().y;
+        final org.joml.Vector3d pos = localPosition.get();
+        return pos == null ? entity.getY() : pos.y;
     }
 
 
