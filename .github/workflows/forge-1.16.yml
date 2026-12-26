@@ -49,6 +49,7 @@ jobs:
         run: |
           test -f build/libs/sable-2.0.3.jar
           jar tf build/libs/sable-2.0.3.jar | grep -F 'sable.mixins.json'
+          jar tf build/libs/sable-2.0.3.jar | grep -F 'sable.refmap.json'
           jar tf build/libs/sable-2.0.3.jar | grep -F 'META-INF/services/dev.ryanhcode.sable.api.physics.PhysicsPipelineProvider'
           jar tf build/libs/sable-2.0.3.jar | grep -F 'natives/sable_rapier/sable_rapier_binaries.zip.l4z'
 
@@ -68,5 +69,53 @@ jobs:
           path: |
             forge-1.16/build/reports/**
             forge-1.16/build/test-results/**
+          if-no-files-found: ignore
+          retention-days: 7
+
+  server-smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: forge-1.16
+        shell: bash
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v6
+
+      - name: Setup Java 8
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Accept Minecraft EULA for smoke test
+        run: |
+          mkdir -p run/server
+          printf 'eula=true\n' > run/server/eula.txt
+
+      - name: Boot dedicated server briefly
+        run: |
+          chmod +x ./gradlew
+          timeout 240 ./gradlew runServer --no-daemon > server-smoke.log 2>&1 || true
+          echo "---- key lines ----"
+          grep -E "Done \(|ERROR|Mixin apply|Exception|Caused by" server-smoke.log | head -120 || true
+          if grep -q "Done (" server-smoke.log; then
+            echo "SERVER_STARTED_OK"
+          else
+            echo "SERVER_NOT_READY"
+          fi
+
+      - name: Upload smoke test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sable-forge-1.16.5-smoke-${{ github.sha }}
+          path: forge-1.16/server-smoke.log
           if-no-files-found: ignore
           retention-days: 7
