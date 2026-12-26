@@ -294,10 +294,12 @@ public abstract class SubLevelContainer {
 
     public List<ServerPlayerEntity> getPlayersTracking(final ChunkPos chunkPos) {
         final LevelPlot plot = this.getPlot(chunkPos);
-        if (plot == null || !(plot.getSubLevel() instanceof final dev.ryanhcode.sable.sublevel.ServerSubLevel serverSubLevel)) {
+        if (plot == null || !(plot.getSubLevel() instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel)) {
             return Collections.emptyList();
         }
 
+        final dev.ryanhcode.sable.sublevel.ServerSubLevel serverSubLevel =
+                (dev.ryanhcode.sable.sublevel.ServerSubLevel) plot.getSubLevel();
         final Collection<UUID> trackingPlayers = serverSubLevel.getTrackingPlayers();
         if (trackingPlayers.isEmpty()) {
             return Collections.emptyList();
