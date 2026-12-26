@@ -60,13 +60,12 @@ public class SableCommand {
                         .then(Commands.argument("paused", BoolArgumentType.bool())
                                 .executes(SableCommand::executeSetPhysicsPausedCommand)))
 
-                // Forceload commands disabled - ticket system not yet ported to 1.16.5
-                // .then(Commands.literal("forceload")
-                //         .then(Commands.literal("add").then(Commands.argument("sub_level", SubLevelArgumentType.subLevels())
-                //                 .executes(SableCommand::executeForceloadAddCommand)))
-                //         .then(Commands.literal("remove").then(Commands.argument("sub_level", SubLevelArgumentType.subLevels())
-                //                 .executes(SableCommand::executeForceloadRemoveCommand)))
-                // )
+                .then(Commands.literal("forceload")
+                        .then(Commands.literal("add").then(Commands.argument("sub_level", SubLevelArgumentType.subLevels())
+                                .executes(SableCommand::executeForceloadAddCommand)))
+                        .then(Commands.literal("remove").then(Commands.argument("sub_level", SubLevelArgumentType.subLevels())
+                                .executes(SableCommand::executeForceloadRemoveCommand)))
+                )
                 .then(Commands.literal("info").then(Commands.argument("sub_level", SubLevelArgumentType.subLevels())
                         .executes(SableCommand::executeInfoCommand)));
 
@@ -99,40 +98,39 @@ public class SableCommand {
         return 1;
     }
 
-    // Forceload commands disabled - ticket system not yet ported to 1.16.5
-    // private static int executeForceloadAddCommand(final CommandContext<CommandSource> ctx) throws CommandSyntaxException {
-    //     final CommandSource source = ctx.getSource();
-    //     final ServerSubLevelContainer container = SableCommandHelper.requireSubLevelContainer(source);
-    //     final Collection<ServerSubLevel> subLevels = SubLevelArgumentType.getSubLevels(ctx, "sub_level");
-    //
-    //     int count = 0;
-    //     for (final ServerSubLevel subLevel : subLevels) {
-    //         if (container.addForceLoadTicket(subLevel, SubLevelLoadingTicketType.COMMAND_FORCED, Unit.INSTANCE)) {
-    //             count++;
-    //         }
-    //     }
-    //
-    //     final int finalCount = count;
-    //     source.sendSuccess(new TranslationTextComponent("commands.sable.forceload.add.count", finalCount), true);
-    //     return count;
-    // }
-    //
-    // private static int executeForceloadRemoveCommand(final CommandContext<CommandSource> ctx) throws CommandSyntaxException {
-    //     final CommandSource source = ctx.getSource();
-    //     final ServerSubLevelContainer container = SableCommandHelper.requireSubLevelContainer(source);
-    //     final Collection<ServerSubLevel> subLevels = SubLevelArgumentType.getSubLevels(ctx, "sub_level");
-    //
-    //     int count = 0;
-    //     for (final ServerSubLevel subLevel : subLevels) {
-    //         if (container.removeForceLoadTicket(subLevel, SubLevelLoadingTicketType.COMMAND_FORCED, Unit.INSTANCE)) {
-    //             count++;
-    //         }
-    //     }
-    //
-    //     final int finalCount = count;
-    //     source.sendSuccess(new TranslationTextComponent("commands.sable.forceload.remove.count", finalCount), true);
-    //     return count;
-    // }
+    private static int executeForceloadAddCommand(final CommandContext<CommandSource> ctx) throws CommandSyntaxException {
+        final CommandSource source = ctx.getSource();
+        final ServerSubLevelContainer container = SableCommandHelper.requireSubLevelContainer(source);
+        final Collection<ServerSubLevel> subLevels = SubLevelArgumentType.getSubLevels(ctx, "sub_level");
+
+        int count = 0;
+        for (final ServerSubLevel subLevel : subLevels) {
+            if (container.addForceLoadTicket(subLevel, SubLevelLoadingTicketType.COMMAND_FORCED, Unit.INSTANCE)) {
+                count++;
+            }
+        }
+
+        final int finalCount = count;
+        source.sendSuccess(new TranslationTextComponent("commands.sable.forceload.add.count", finalCount), true);
+        return count;
+    }
+
+    private static int executeForceloadRemoveCommand(final CommandContext<CommandSource> ctx) throws CommandSyntaxException {
+        final CommandSource source = ctx.getSource();
+        final ServerSubLevelContainer container = SableCommandHelper.requireSubLevelContainer(source);
+        final Collection<ServerSubLevel> subLevels = SubLevelArgumentType.getSubLevels(ctx, "sub_level");
+
+        int count = 0;
+        for (final ServerSubLevel subLevel : subLevels) {
+            if (container.removeForceLoadTicket(subLevel, SubLevelLoadingTicketType.COMMAND_FORCED, Unit.INSTANCE)) {
+                count++;
+            }
+        }
+
+        final int finalCount = count;
+        source.sendSuccess(new TranslationTextComponent("commands.sable.forceload.remove.count", finalCount), true);
+        return count;
+    }
 
     private static int executeInfoCommand(final CommandContext<CommandSource> ctx) throws CommandSyntaxException {
         final CommandSource source = ctx.getSource();

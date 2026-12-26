@@ -8,9 +8,9 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
-import net.minecraft.profiler.ProfilerFiller;
-import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.client.resources.JsonReloadListener;
+import net.minecraft.profiler.IProfiler;
+import net.minecraft.resources.IResourceManager;
 import net.minecraft.state.StateContainer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ITag;
@@ -21,7 +21,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.Map;
 
-public class PhysicsBlockPropertiesDefinitionLoader extends SimpleJsonResourceReloadListener {
+public class PhysicsBlockPropertiesDefinitionLoader extends JsonReloadListener {
     public static final String NAME = "physics_block_properties";
     public static final ResourceLocation ID = Sable.sablePath(NAME);
 
@@ -39,7 +39,7 @@ public class PhysicsBlockPropertiesDefinitionLoader extends SimpleJsonResourceRe
     }
 
     @Override
-    protected void apply(final Map<ResourceLocation, JsonElement> map, final ResourceManager resourceManager, final ProfilerFiller profilerFiller) {
+    protected void apply(final Map<ResourceLocation, JsonElement> map, final IResourceManager resourceManager, final IProfiler profiler) {
         this.definitions.clear();
 
         for (final Map.Entry<ResourceLocation, JsonElement> entry : map.entrySet()) {

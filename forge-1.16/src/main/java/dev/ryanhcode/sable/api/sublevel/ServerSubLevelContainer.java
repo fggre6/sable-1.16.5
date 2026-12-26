@@ -2,7 +2,7 @@ package dev.ryanhcode.sable.api.sublevel;
 
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.SableConfig;
-// import dev.ryanhcode.sable.api.SubLevelHelper;
+import dev.ryanhcode.sable.api.SubLevelHelper;
 import dev.ryanhcode.sable.api.sublevel.ticket.SubLevelLoadingTicket;
 import dev.ryanhcode.sable.api.sublevel.ticket.SubLevelLoadingTicketType;
 import dev.ryanhcode.sable.api.sublevel.ticket.SubLevelTicketInfo;
@@ -159,41 +159,59 @@ public class ServerSubLevelContainer extends SubLevelContainer {
         return (ServerWorld) super.getLevel();
     }
 
-    // TODO: restore when ticket system is fully ready
-    // /**
-    //  * Adds a sub-level force-loading ticket
-    //  *
-    //  * @param subLevel the loaded sub-level to add the ticket to
-    //  * @param ticketType the type of ticket to add to the sub-level
-    //  * @param key the key of the ticket. This will be used to identify the ticket to remove it.
-    //  *            Two tickets with the same key on the same sub-level cannot exist
-    //  *
-    //  * @return true if the ticket was added (and did not previously exist)
-    //  */
-    // public <T> boolean addForceLoadTicket(final ServerSubLevel subLevel, final SubLevelLoadingTicketType<T> ticketType, final T key) {
-    //     ...
-    // }
-    //
-    // /**
-    //  * Removes a sub-level force-loading ticket
-    //  *
-    //  * @param subLevel the loaded sub-level to remove the ticket from
-    //  * @param ticketType the type of ticket to add to the sub-level
-    //  * @param key the key of the ticket. This will be used to identify the ticket to remove it.
-    //  *            Two tickets with the same key on the same sub-level cannot exist
-    //  *
-    //  * @return true if the ticket existed and was removed
-    //  */
-    // public <T> boolean removeForceLoadTicket(final ServerSubLevel subLevel, final SubLevelLoadingTicketType<T> ticketType, final T key) {
-    //     ...
-    // }
-    //
-    // /**
-    //  * Collect all force-loaded sub-levels (and sub-levels force-loaded through dependencies)
-    //  */
-    // public Collection<ServerSubLevel> collectForceLoadedSubLevels() {
-    //     ...
-    // }
+    /**
+     * Adds a sub-level force-loading ticket
+     *
+     * @param subLevel the loaded sub-level to add the ticket to
+     * @param ticketType the type of ticket to add to the sub-level
+     * @param key the key of the ticket. This will be used to identify the ticket to remove it.
+     *            Two tickets with the same key on the same sub-level cannot exist
+     *
+     * @return true if the ticket was added (and did not previously exist)
+     */
+    public <T> boolean addForceLoadTicket(final ServerSubLevel subLevel, final SubLevelLoadingTicketType<T> ticketType, final T key) {
+        final UUID uuid = subLevel.getUniqueId();
+        final SubLevelLoadingTicket<T> ticket = new SubLevelLoadingTicket<>(ticketType, uuid, key);
+
+        final ObjectSet<SubLevelLoadingTicket<?>> loadedSet = this.activeTickets.computeIfAbsent(subLevel, (ignored) -> new ObjectArraySet<>());
+        final SubLevelTicketInfo allSet = this.allTickets.computeIfAbsent(uuid, (ignored) -> new SubLevelTicketInfo());
+        loadedSet.add(ticket);
+
+        return allSet.tickets().add(ticket);
+    }
+
+    /**
+     * Removes a sub-level force-loading ticket
+     *
+     * @param subLevel the loaded sub-level to remove the ticket from
+     * @param ticketType the type of ticket to remove the ticket from
+     * @param key the key of the ticket. This will be used to identify the ticket to remove it.
+     *            Two tickets with the same key on the same sub-level cannot exist
+     *
+     * @return true if the ticket existed and was removed
+     */
+    public <T> boolean removeForceLoadTicket(final ServerSubLevel subLevel, final SubLevelLoadingTicketType<T> ticketType, final T key) {
+        final SubLevelLoadingTicket<T> ticket = new SubLevelLoadingTicket<>(ticketType, subLevel.getUniqueId(), key);
+
+        final ObjectSet<SubLevelLoadingTicket<?>> loadedSet = this.activeTickets.get(subLevel);
+        if (loadedSet != null) {
+            loadedSet.remove(ticket);
+            if (loadedSet.isEmpty()) {
+                this.activeTickets.remove(subLevel);
+            }
+        }
+
+        final SubLevelTicketInfo allSet = this.allTickets.get(subLevel.getUniqueId());
+        if (allSet == null) {
+            return false;
+        }
+
+        final boolean existed = allSet.tickets().remove(ticket);
+        if (allSet.tickets().isEmpty()) {
+            this.allTickets.remove(subLevel.getUniqueId());
+        }
+        return existed;
+    }
 
     /**
      * Loads sub-level tickets
@@ -212,12 +230,19 @@ public class ServerSubLevelContainer extends SubLevelContainer {
     }
 
     /**
-     * Collect all force-loaded sub-levels (skeleton version - returns empty set)
-     * Full implementation requires SubLevelHelper and dependency chain logic
+     * Collect all force-loaded sub-levels (and sub-levels force-loaded through dependencies)
      */
     public Collection<ServerSubLevel> collectForceLoadedSubLevels() {
-        // TODO: restore full implementation when SubLevelHelper is available
-        return Collections.emptySet();
+        if (this.activeTickets.isEmpty()) {
+            return Collections.emptySet();
+        }
+        final ObjectOpenHashSet<ServerSubLevel> subLevels = new ObjectOpenHashSet<>();
+        for (final ServerSubLevel subLevel : this.activeTickets.keySet()) {
+            if (!subLevels.contains(subLevel)) {
+                subLevels.addAll(SubLevelHelper.getLoadingDependencyChain(subLevel));
+            }
+        }
+        return subLevels;
     }
 
     /**
