@@ -293,8 +293,26 @@ public abstract class SubLevelContainer {
     }
 
     public List<ServerPlayerEntity> getPlayersTracking(final ChunkPos chunkPos) {
-        // TODO: implement full tracking player logic
-        // For now, return empty list - tracking system is not yet fully restored
-        return Collections.emptyList();
+        final LevelPlot plot = this.getPlot(chunkPos);
+        if (plot == null || !(plot.getSubLevel() instanceof final dev.ryanhcode.sable.sublevel.ServerSubLevel serverSubLevel)) {
+            return Collections.emptyList();
+        }
+
+        final Collection<UUID> trackingPlayers = serverSubLevel.getTrackingPlayers();
+        if (trackingPlayers.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        final ObjectList<ServerPlayerEntity> players = new ObjectArrayList<>(trackingPlayers.size());
+        final net.minecraft.server.management.PlayerList playerList = this.level.getServer().getPlayerList();
+
+        for (final UUID uuid : trackingPlayers) {
+            final ServerPlayerEntity player = playerList.getPlayer(uuid);
+            if (player != null) {
+                players.add(player);
+            }
+        }
+
+        return ObjectLists.unmodifiable(players);
     }
 }

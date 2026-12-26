@@ -255,13 +255,10 @@ public class ServerLevelPlot extends LevelPlot {
             this.lightEngine.runUpdates(Integer.MAX_VALUE, true, true);
         } while (this.lightEngine.hasLightWork());
 
-        // TODO: restore when SubLevelPlayerChunkSender is available
-        // final Iterable<ServerPlayerEntity> players = this.container.getPlayersTracking(globalChunkPos);
-        //
-        // for (final ServerPlayerEntity player : players) {
-        //     SubLevelPlayerChunkSender.sendChunk(player.connection::send, this.lightEngine, chunk);
-        //     SubLevelPlayerChunkSender.sendChunkPoiData(level, chunk);
-        // }
+        for (final ServerPlayerEntity player : this.container.getPlayersTracking(globalChunkPos)) {
+            SubLevelPlayerChunkSender.sendChunk(player.connection::send, this.lightEngine, chunk);
+            SubLevelPlayerChunkSender.sendChunkPoiData(level, chunk);
+        }
     }
 
 
