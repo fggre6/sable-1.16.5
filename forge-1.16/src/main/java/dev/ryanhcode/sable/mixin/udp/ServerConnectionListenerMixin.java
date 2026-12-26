@@ -33,11 +33,11 @@ import java.util.List;
 @Mixin(NetworkSystem.class)
 public class ServerConnectionListenerMixin implements ServerConnectionListenerExtension {
 
-    @Shadow
+    @Shadow(aliases = {"field_151274_e"})
     @Final
     private List<ChannelFuture> channels;
 
-    @Shadow
+    @Shadow(aliases = {"field_151273_d"})
     @Final
     private MinecraftServer server;
 

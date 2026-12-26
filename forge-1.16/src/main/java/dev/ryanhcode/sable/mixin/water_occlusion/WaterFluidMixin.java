@@ -6,7 +6,8 @@ import dev.ryanhcode.sable.sublevel.water_occlusion.WaterOcclusionContainer;
 import net.minecraft.particles.IParticleData;
 import net.minecraft.world.World;
 import net.minecraft.fluid.WaterFluid;
-import net.minecraft.util.math.vector.Vector3d;import org.spongepowered.asm.mixin.Mixin;
+import net.minecraft.util.math.vector.Vector3d;
+import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**

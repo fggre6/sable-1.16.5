@@ -29,10 +29,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ActiveRenderInfo.class)
 public abstract class CameraMixin {
 
-    @Shadow
+    @Shadow(aliases = {"field_216792_d"})
     private Vector3d position;
 
-    @Shadow
+    @Shadow(aliases = {"field_216790_b"})
     private IBlockReader level;
 
     @Inject(method = "getFluidInCamera", at = @At("RETURN"), cancellable = true)

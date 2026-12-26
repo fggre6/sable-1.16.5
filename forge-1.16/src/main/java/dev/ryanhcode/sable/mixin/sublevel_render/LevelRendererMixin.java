@@ -29,7 +29,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Mixin(WorldRenderer.class)
 public class LevelRendererMixin {
 
-    @Shadow
+    @Shadow(aliases = {"field_72769_h"})
     @Nullable
     private ClientWorld level;
 

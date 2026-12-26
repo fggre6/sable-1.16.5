@@ -20,12 +20,12 @@ import org.spongepowered.asm.mixin.gen.Invoker;
  */
 @Mixin(PointOfView.class)
 public class CameraTypeMixin {
-    @Shadow
+    @Shadow(remap = false)
     @Final
     @Mutable
     private static PointOfView[] $VALUES;
 
-    @Shadow
+    @Shadow(aliases = {"field_243189_d"})
     @Final
     @Mutable
     private static PointOfView[] VALUES;

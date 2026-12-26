@@ -18,13 +18,13 @@ import java.util.function.Predicate;
 @Mixin(RayTraceContext.class)
 public class ClipContextMixin implements ClipContextExtension {
 
-    @Shadow @Final
+    @Shadow(aliases = {"field_222256_c"}) @Final
     private RayTraceContext.BlockMode block;
 
-    @Shadow @Final
+    @Shadow(aliases = {"field_222257_d"}) @Final
     private RayTraceContext.FluidMode fluid;
 
-    @Shadow @Final
+    @Shadow(aliases = {"field_222258_e"}) @Final
     private ISelectionContext collisionContext;
 
     @Unique

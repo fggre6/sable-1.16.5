@@ -50,28 +50,28 @@ public abstract class ParticleMixin implements ParticleExtension {
     private final static BoundingBox3d TEMP_BOX = new BoundingBox3d();
     @Unique
     private final org.joml.Vector3d sable$inheritedVelocity = new org.joml.Vector3d();
-    @Shadow
+    @Shadow(aliases = {"field_187126_f"})
     public double x;
-    @Shadow
+    @Shadow(aliases = {"field_187127_g"})
     public double y;
-    @Shadow
+    @Shadow(aliases = {"field_187128_h"})
     public double z;
-    @Shadow
+    @Shadow(aliases = {"field_187129_i"})
     protected double xd;
-    @Shadow
+    @Shadow(aliases = {"field_187131_k"})
     protected double zd;
-    @Shadow
+    @Shadow(aliases = {"field_187130_j"})
     protected double yd;
-    @Shadow
+    @Shadow(aliases = {"field_187123_c"})
     protected double xo;
-    @Shadow
+    @Shadow(aliases = {"field_187125_e"})
     protected double zo;
-    @Shadow
+    @Shadow(aliases = {"field_187124_d"})
     protected double yo;
-    @Shadow
+    @Shadow(aliases = {"field_187122_b"})
     @Final
     protected ClientWorld level;
-    @Shadow
+    @Shadow(aliases = {"field_187132_l"})
     protected boolean onGround;
     @Unique
     private boolean sable$checkedInitialKick = false;

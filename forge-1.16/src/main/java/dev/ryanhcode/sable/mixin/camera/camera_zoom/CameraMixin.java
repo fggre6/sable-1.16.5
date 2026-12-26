@@ -44,14 +44,14 @@ import java.util.Collections;
 @Mixin(ActiveRenderInfo.class)
 public abstract class CameraMixin implements CameraZoomExtension {
 
-    @Shadow
+    @Shadow(aliases = {"field_216790_b"})
     private IBlockReader level;
-    @Shadow
+    @Shadow(aliases = {"field_216792_d"})
     private Vector3d position;
-    @Shadow
+    @Shadow(aliases = {"field_216794_f"})
     @Final
     private Vector3f forwards;
-    @Shadow
+    @Shadow(aliases = {"field_216791_c"})
     private Entity entity;
     @Unique
     private boolean sable$pushed = false;

@@ -32,19 +32,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Minecraft.class)
 public class MinecraftMixin implements SableMinecraftTimerProvider {
 
-    @Shadow
+    @Shadow(aliases = {"field_71474_y"})
     @Final
     public GameSettings options;
 
-    @Shadow
+    @Shadow(aliases = {"field_71441_e"})
     @Nullable
     public ClientWorld level;
 
-    @Shadow
+    @Shadow(aliases = {"field_175622_Z"})
     @Nullable
     public Entity cameraEntity;
 
-    @Shadow
+    @Shadow(aliases = {"field_71439_g"})
     @Nullable
     public ClientPlayerEntity player;
 

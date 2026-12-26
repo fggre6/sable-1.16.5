@@ -39,11 +39,11 @@ import java.util.function.Supplier;
 public abstract class ChunkMapMixin implements ChunkMapExtension {
 
     @Mutable
-    @Shadow
+    @Shadow(aliases = {"field_223181_A"})
     @Final
     private Queue<Runnable> unloadQueue;
 
-    @Shadow
+    @Shadow(aliases = {"field_219255_i"})
     @Final
     private ServerWorld level;
 

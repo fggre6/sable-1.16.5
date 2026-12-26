@@ -23,10 +23,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ItemUseContext.class)
 public abstract class UseOnContextMixin {
 
-    @Shadow
+    @Shadow(aliases = {"field_196006_g"})
     @Final
     private World level;
-    @Shadow
+    @Shadow(aliases = {"field_196001_b"})
     @Final
     @Nullable
     private PlayerEntity player;

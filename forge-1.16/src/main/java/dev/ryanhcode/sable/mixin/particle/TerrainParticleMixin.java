@@ -21,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(DiggingParticle.class)
 public abstract class TerrainParticleMixin extends Particle {
 
-    @Shadow
+    @Shadow(aliases = {"field_181019_az"})
     private BlockPos pos;
 
     protected TerrainParticleMixin(final ClientWorld clientLevel, final double d, final double e, final double f) {

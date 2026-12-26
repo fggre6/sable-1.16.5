@@ -28,7 +28,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(FollowOwnerGoal.class)
 public class TamableAnimalMixin {
 
-    @Shadow
+    @Shadow(aliases = {"field_75338_d"})
     @Final
     private TameableEntity tamable;
 

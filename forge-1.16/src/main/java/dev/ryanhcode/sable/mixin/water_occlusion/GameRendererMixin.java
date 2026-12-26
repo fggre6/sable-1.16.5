@@ -1,7 +1,6 @@
 package dev.ryanhcode.sable.mixin.water_occlusion;
 
-import dev.ryanhcode.sable.SableClient;
-import net.minecraft.client.renderer.ActiveRenderInfo;
+import dev.ryanhcode.sable.render.water_occlusion.WaterOcclusionRenderer;
 import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -12,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class GameRendererMixin {
 
     @Inject(method = "render", at = @At("HEAD"))
-    public void sable$updateWaterOcclusionManager(final float partialTicks, final boolean bl, final CallbackInfo ci) {
-        SableClient.WATER_OCCLUSION_RENDERER.update();
+    public void sable$updateWaterOcclusionManager(final float partialTicks, final long systemTime, final boolean renderWorld, final CallbackInfo ci) {
+        WaterOcclusionRenderer.INSTANCE.update();
     }
 }

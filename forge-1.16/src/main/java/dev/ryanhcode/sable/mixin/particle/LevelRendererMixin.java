@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(WorldRenderer.class)
 public class LevelRendererMixin {
 
-    @Shadow
+    @Shadow(aliases = {"field_72769_h"})
     @Nullable
     private ClientWorld level;
 

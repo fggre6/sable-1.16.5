@@ -25,7 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ClientPlayNetHandler.class)
 public abstract class ClientPacketListenerMixin {
 
-    @Shadow
+    @Shadow(aliases = {"field_147300_g"})
     private ClientWorld level;
 
     @Inject(method = "handleLightUpdatePacked", at = @At("RETURN"))

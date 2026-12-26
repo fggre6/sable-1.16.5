@@ -26,7 +26,7 @@ public abstract class LevelRendererMixin {
     @Shadow
     private @Nullable ClientWorld level;
 
-    @Shadow
+    @Shadow(aliases = {"field_72777_q"})
     @Final
     private Minecraft minecraft;
 

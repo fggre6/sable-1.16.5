@@ -1,30 +1,42 @@
 package dev.ryanhcode.sable.mixin.sublevel_render.impl.vanilla.water_occlusion;
 
-import com.llamalad7.mixinextras.sugar.Local;
-import com.mojang.blaze3d.systems.RenderSystem;
-import dev.ryanhcode.sable.SableClient;
-import net.minecraft.client.renderer.ActiveRenderInfo;
-import net.minecraft.client.DeltaTracker;
-import net.minecraft.client.renderer.*;
-import org.joml.Matrix4f;
+import com.mojang.blaze3d.matrix.MatrixStack;
+import dev.ryanhcode.sable.render.water_occlusion.WaterOcclusionRenderer;
+import dev.ryanhcode.sable.sublevel.render.SableShaderStorage;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.client.shader.ShaderInstance;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(LevelRenderer.class)
+/**
+ * 1.16.5 adaptation of the water occlusion render hooks.
+ * WorldRenderer.renderChunkLayer replaces the 1.20+ renderSectionLayer, and
+ * RenderType.setupRenderState() replaces ShaderInstance.apply().
+ */
+@Mixin(WorldRenderer.class)
 public class LevelRendererMixin {
 
-    @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/RenderBuffers;crumblingBufferSource()Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;", ordinal = 2, shift = At.Shift.AFTER))
-    public void sable$preRenderSectionLayers(final DeltaTracker deltaTracker, final boolean bl, final Camera camera, final GameRenderer gameRenderer, final LightTexture lightTexture, final Matrix4f matrix4f, final Matrix4f matrix4f2, final CallbackInfo ci) {
-        SableClient.WATER_OCCLUSION_RENDERER.preRenderTranslucent(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix());
-    }
-
-    @Inject(method = "renderSectionLayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ShaderInstance;apply()V", shift = At.Shift.BEFORE))
-    private void sable$onRenderSectionLayer(final RenderType renderType, final double d, final double e, final double f, final Matrix4f matrix4f, final Matrix4f matrix4f2, final CallbackInfo ci, @Local final ShaderInstance shader) {
+    @Inject(method = "renderChunkLayer", at = @At("HEAD"))
+    private void sable$preRenderSectionLayers(final RenderType renderType, final MatrixStack matrixStack,
+                                              final double x, final double y, final double z, final CallbackInfo ci) {
         if (renderType == RenderType.translucent()) {
-            SableClient.WATER_OCCLUSION_RENDERER.setupTranslucentShader(shader);
+            WaterOcclusionRenderer.INSTANCE.preRenderTranslucent(matrixStack.last().pose(), null);
         }
     }
 
+    @Inject(method = "renderChunkLayer", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/RenderType;setupRenderState()V", shift = At.Shift.AFTER))
+    private void sable$onRenderSectionLayer(final RenderType renderType, final MatrixStack matrixStack,
+                                            final double x, final double y, final double z, final CallbackInfo ci) {
+        if (renderType == RenderType.translucent()) {
+            // 1.16.5: translucent chunks use the fixed pipeline; SableShaderStorage is null here.
+            final ShaderInstance shader = SableShaderStorage.getCurrent();
+            if (shader != null) {
+                WaterOcclusionRenderer.INSTANCE.setupTranslucentShader(shader);
+            }
+        }
+    }
 }

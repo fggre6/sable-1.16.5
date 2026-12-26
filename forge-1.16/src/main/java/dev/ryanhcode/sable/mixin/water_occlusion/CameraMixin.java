@@ -56,6 +56,10 @@ public class CameraMixin implements CameraWaterOcclusionExtension {
 
     @Override
     public boolean sable$isOccluded() {
+        if (!(this.level instanceof World)) {
+            return false;
+        }
+
         final WaterOcclusionContainer<?> container = WaterOcclusionContainer.getContainer((World) this.level);
 
         if (container == null)

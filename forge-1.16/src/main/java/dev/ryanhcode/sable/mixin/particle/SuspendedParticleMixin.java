@@ -24,13 +24,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(SuspendedTownParticle.class)
 public abstract class SuspendedParticleMixin implements ParticleSubLevelKickable {
 
-    @Shadow
+    @Shadow(aliases = {"field_187126_f"})
     protected double x;
 
-    @Shadow
+    @Shadow(aliases = {"field_187127_g"})
     protected double y;
 
-    @Shadow
+    @Shadow(aliases = {"field_187128_h"})
     protected double z;
 
     @Shadow(aliases = {"func_187112_i"})

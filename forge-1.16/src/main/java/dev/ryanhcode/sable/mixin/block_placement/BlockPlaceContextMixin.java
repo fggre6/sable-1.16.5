@@ -37,7 +37,7 @@ public abstract class BlockPlaceContextMixin extends ItemUseContext {
 
     @Unique
     private final LevelReusedVectors sable$sink = new LevelReusedVectors();
-    @Shadow
+    @Shadow(aliases = {"field_196013_a"})
     protected boolean replaceClicked;
 
     public BlockPlaceContextMixin(final PlayerEntity pPlayer, final Hand pHand, final BlockRayTraceResult pHitResult) {

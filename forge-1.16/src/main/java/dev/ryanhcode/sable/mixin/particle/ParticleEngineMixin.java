@@ -24,7 +24,7 @@ public abstract class ParticleEngineMixin {
     @Shadow(aliases = {"func_78873_a"})
     public abstract void add(Particle particle);
 
-    @Shadow
+    @Shadow(aliases = {"field_78878_a"})
     protected ClientWorld level;
 
     @Inject(method = "add", at = @At("TAIL"))

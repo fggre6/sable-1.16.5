@@ -5,7 +5,8 @@ import dev.ryanhcode.sable.api.entity.EntitySubLevelUtil;
 import dev.ryanhcode.sable.api.math.OrientedBoundingBox3d;
 import net.minecraft.entity.Entity;
 import net.minecraft.block.Block;
-import net.minecraft.util.math.vector.Vector3d;import org.joml.Quaterniondc;
+import net.minecraft.util.math.vector.Vector3d;
+import org.joml.Quaterniondc;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -13,8 +14,8 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(Block.class)
 public class BlockMixin {
 
-    @Redirect(method = "updateEntityAfterFallOn", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/org.joml.Vector3d;multiply(DDD)Lnet/minecraft/world/phys/org.joml.Vector3d;"))
-    private org.joml.Vector3d sable$rotateWithEntity(final org.joml.Vector3d instance, final double x, final double y, final double z, @Local(argsOnly = true) final Entity entity) {
+    @Redirect(method = "updateEntityAfterFallOn", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/math/vector/Vector3d;multiply(DDD)Lnet/minecraft/util/math/vector/Vector3d;"))
+    private Vector3d sable$rotateWithEntity(final Vector3d instance, final double x, final double y, final double z, @Local(argsOnly = true) final Entity entity) {
         final Quaterniondc orientation = EntitySubLevelUtil.getCustomEntityOrientation(entity, 1.0f);
 
         if (orientation == null) {

@@ -26,7 +26,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(ClientPlayNetHandler.class)
 public abstract class ClientPacketListenerMixin {
 
-    @Shadow
+    @Shadow(aliases = {"field_147300_g"})
     private ClientWorld level;
 
     @WrapOperation(method = "handleTeleportEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;lerpTo(DDDFFIZ)V"))

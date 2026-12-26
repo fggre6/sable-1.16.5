@@ -26,7 +26,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(GameRenderer.class)
 public class GameRendererMixin {
 
-    @Shadow
+    @Shadow(aliases = {"field_78531_r"})
     @Final
     private Minecraft minecraft;
 

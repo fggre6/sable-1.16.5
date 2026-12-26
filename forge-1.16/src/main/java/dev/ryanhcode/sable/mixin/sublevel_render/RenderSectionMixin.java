@@ -23,9 +23,9 @@ import java.util.Set;
 @Mixin(ChunkRenderDispatcher.ChunkRender.class)
 public class RenderSectionMixin implements RenderSectionExtension {
 
-    @Shadow
+    @Shadow(aliases = {"field_178591_c"})
     private AxisAlignedBB bb;
-    @Shadow
+    @Shadow(aliases = {"field_178593_n"})
     private boolean dirty;
 
     @Unique

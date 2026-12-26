@@ -37,24 +37,24 @@ import java.util.Set;
 @Mixin(PathNavigator.class)
 public abstract class PathNavigationMixin {
 
-    @Shadow
+    @Shadow(aliases = {"field_75515_a"})
     @Final
     protected MobEntity mob;
-    @Shadow
+    @Shadow(aliases = {"field_75514_c"})
     @Nullable
     protected Path path;
-    @Shadow
+    @Shadow(aliases = {"field_75513_b"})
     @Final
     protected World level;
-    @Shadow
+    @Shadow(aliases = {"field_188564_r"})
     @Nullable
     private BlockPos targetPos;
-    @Shadow
+    @Shadow(aliases = {"field_225468_r"})
     private int reachRange;
-    @Shadow
+    @Shadow(aliases = {"field_179681_j"})
     @Final
     private PathFinder pathFinder;
-    @Shadow
+    @Shadow(aliases = {"field_226334_s_"})
     private float maxVisitedNodesMultiplier;
 
     @Shadow(aliases = {"func_75485_k"})

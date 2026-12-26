@@ -19,14 +19,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ChunkHolder.class)
 public class ChunkHolderMixin {
 
-    @Shadow
+    @Shadow(aliases = {"field_219319_n"})
     @Final
     private ChunkPos pos;
 
-    @Shadow
+    @Shadow(aliases = {"field_219317_l"})
     private int ticketLevel;
 
-    @Shadow
+    @Shadow(aliases = {"field_219316_k"})
     private int oldTicketLevel;
 
     @Inject(method = "updateFutures", at = @At("HEAD"))
