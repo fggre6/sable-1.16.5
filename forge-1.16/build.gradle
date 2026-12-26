@@ -504,6 +504,7 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_pathfinding/WalkNodeEvaluatorMixin.java'
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_rendering/**'
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_rotations_and_riding/**'
+            exclude 'dev/ryanhcode/sable/mixin/entity/entity_rotations_and_riding/ServerEntityMixin.java'  // 1.16.5 无 public ChunkManager.EntityTracker
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/**'  // 已恢复 - 实体子关卡碰撞
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/CameraMixin.java'  // 依赖客户端类
             // exclude 'dev/ryanhcode/sable/mixin/entity/entity_sublevel_collision/EntityMixin.java'  // 已恢复 - 实体碰撞核心
