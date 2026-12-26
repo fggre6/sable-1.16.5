@@ -26,7 +26,7 @@ public final class Sable {
 
     public static final Logger LOGGER = LogManager.getLogger(MOD_NAME);
 
-    public static SableCompanion HELPER = SableCompanion.INSTANCE;
+    public static SableCompanion HELPER = new ActiveSableCompanion();
 
     public static void init() {
         // Register network packets before any sub-level code tries to send them

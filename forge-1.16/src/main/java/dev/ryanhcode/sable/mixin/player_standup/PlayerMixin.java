@@ -24,7 +24,7 @@ public class PlayerMixin {
             method = "updatePlayerPose",
             at = @At(
                     value = "INVOKE",
-                    target = "canEnterPose(Lnet/minecraft/entity/Pose;)Z"
+                    target = "Lnet/minecraft/entity/Entity;canEnterPose(Lnet/minecraft/entity/Pose;)Z"
             )
     )
     private boolean sable$canEnterPoseWithSubLevels(final PlayerEntity instance, final Pose pose, final Operation<Boolean> original) {

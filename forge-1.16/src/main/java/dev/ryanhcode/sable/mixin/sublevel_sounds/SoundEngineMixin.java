@@ -1,16 +1,16 @@
 package dev.ryanhcode.sable.mixin.sublevel_sounds;
 
 import dev.ryanhcode.sable.Sable;
-import dev.ryanhcode.sable.api.SubLevelHelper;
+import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.sound.MovingSoundInstanceDelegate;
 import dev.ryanhcode.sable.sound.SoundInstanceDelegated;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.world.ClientWorld;
+import net.minecraft.client.audio.ChannelManager;
 import net.minecraft.client.audio.ISound;
 import net.minecraft.client.audio.ITickableSound;
-import net.minecraft.client.audio.ChannelManager;
 import net.minecraft.client.audio.SoundEngine;
+import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.math.vector.Vector3d;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -31,9 +31,9 @@ public class SoundEngineMixin {
             return instance;
         }
 
-        final SubLevel subLevel = Sable.HELPER.getContaining(level, instance.getX(), instance.getZ());
-        if (subLevel != null) {
-            return new MovingSoundInstanceDelegate(instance, subLevel);
+        final SubLevelAccess containing = Sable.HELPER.getContaining(level, instance.getX(), instance.getZ());
+        if (containing instanceof SubLevel) {
+            return new MovingSoundInstanceDelegate(instance, (SubLevel) containing);
         }
 
         return instance;
@@ -51,7 +51,7 @@ public class SoundEngineMixin {
         return instance;
     }
 
-    @Inject(method = "tick(Z)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/audio/ChannelManager$Entry;execute(Ljava/util/function/Consumer;)V", shift = At.Shift.AFTER, ordinal = 0), locals = LocalCapture.CAPTURE_FAILEXCEPTION)
+    @Inject(method = "tickNonPaused", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/audio/ChannelManager$Entry;execute(Ljava/util/function/Consumer;)V", shift = At.Shift.AFTER, ordinal = 0), locals = LocalCapture.CAPTURE_FAILEXCEPTION)
     private void sable$tick(final CallbackInfo ci, final Iterator<ITickableSound> sounds, final ITickableSound sound,
                             final float volume, final float pitch, final Vector3d pos, final ChannelManager.Entry access) {
         if (sound instanceof MovingSoundInstanceDelegate) {

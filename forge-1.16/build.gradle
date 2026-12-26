@@ -220,8 +220,8 @@ sourceSets {
             exclude 'dev/ryanhcode/sable/mixinhelpers/loaded_chunk_debug/**'
 
             // Sublevel sounds
-            exclude 'dev/ryanhcode/sable/mixin/sublevel_sounds/**'
-            exclude 'dev/ryanhcode/sable/sound/**'
+            // exclude 'dev/ryanhcode/sable/mixin/sublevel_sounds/**'
+            // exclude 'dev/ryanhcode/sable/sound/**'
 
             // Toast - 尝试恢复
             // exclude 'dev/ryanhcode/sable/mixin/toast/**'  // 尝试恢复
@@ -569,7 +569,7 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/mixin/sublevel_render/RenderSectionMixin.java'  // 已恢复
             // exclude 'dev/ryanhcode/sable/mixin/sublevel_render/impl/vanilla/LevelRendererMixin.java'  // 已恢复
             // exclude 'dev/ryanhcode/sable/mixin/sublevel_render/impl/vanilla/ViewAreaMixin.java'  // 已恢复
-            exclude 'dev/ryanhcode/sable/mixin/sublevel_sounds/**'
+            // exclude 'dev/ryanhcode/sable/mixin/sublevel_sounds/**'
             // exclude 'dev/ryanhcode/sable/mixin/toast/**'  // 已恢复
             // exclude 'dev/ryanhcode/sable/mixin/tracking_points/**'  // 已恢复
             exclude 'dev/ryanhcode/sable/mixin/udp/**'
