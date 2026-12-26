@@ -108,16 +108,30 @@ jobs:
           name: sable-forge-1.16.5-${{ github.sha }}
           path: downloaded
 
+      - name: Stage built mod jar
+        shell: bash
+        run: |
+          ls -la downloaded
+          mkdir -p smoke-server/mods
+          if [ -f downloaded/sable-2.0.3.jar ]; then
+            cp downloaded/sable-2.0.3.jar smoke-server/mods/sable-2.0.3.jar
+          else
+            echo "::error::SMOKE downloaded artifact has no sable-2.0.3.jar"
+            find downloaded -maxdepth 5 -type f
+            exit 1
+          fi
+          ls -lh smoke-server/mods/
+
       - name: Install Forge 1.16.5 dedicated server
         shell: bash
         run: |
           cd smoke-server
-          curl -L -sS -o forge-installer.jar "https://maven.minecraftforge.net/net/minecraftforge/forge/1.16.5-36.2.42/forge-1.16.5-36.2.42-installer.jar"
+          if ! curl -L -sS -o forge-installer.jar "https://maven.minecraftforge.net/net/minecraftforge/forge/1.16.5-36.2.42/forge-1.16.5-36.2.42-installer.jar"; then
+            echo "::error::SMOKE failed to download Forge installer"
+            exit 1
+          fi
           java -jar forge-installer.jar --installServer
           printf 'eula=true\n' > eula.txt
-          mkdir -p mods
-          cp ../downloaded/sable-2.0.3.jar mods/sable-2.0.3.jar
-          ls -lh mods/
 
       - name: Boot dedicated server briefly
         shell: bash
