@@ -13,7 +13,7 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.plot.LevelPlot;
 import dev.ryanhcode.sable.sublevel.storage.holding.SubLevelHoldingChunkMap;
-import dev.ryanhcode.sable.mixin.plot.serialization.ChunkMapExtension;
+import dev.ryanhcode.sable.mixinterface.plot.serialization.ChunkMapExtension;
 import dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;

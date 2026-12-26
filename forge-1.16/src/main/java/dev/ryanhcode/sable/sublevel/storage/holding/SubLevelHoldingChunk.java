@@ -5,7 +5,7 @@ import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
 import dev.ryanhcode.sable.companion.math.BoundingBox3i;
 import dev.ryanhcode.sable.sublevel.storage.HoldingSubLevel;
 import dev.ryanhcode.sable.sublevel.storage.serialization.SubLevelData;
-import dev.ryanhcode.sable.mixin.plot.serialization.ChunkMapExtension;
+import dev.ryanhcode.sable.mixinterface.plot.serialization.ChunkMapExtension;
 import it.unimi.dsi.fastutil.objects.*;
 import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.world.server.ChunkHolder;

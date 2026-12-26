@@ -359,7 +359,7 @@ sourceSets {
             // exclude 'dev/ryanhcode/sable/mixin/plot/container/ClientLevelMixin.java'  // 已恢复 - 客户端容器
             // exclude 'dev/ryanhcode/sable/mixin/plot/container/'  // 已恢复 - 只保留 ServerLevelMixin
             // mixinterface/plot - Phase 1: keep SubLevelContainerHolder, exclude rest
-            exclude 'dev/ryanhcode/sable/mixinterface/plot/serialization/**'
+            // exclude 'dev/ryanhcode/sable/mixinterface/plot/serialization/**'
 
             // Storage system - Phase 1: keep base classes, exclude complex ones
             exclude 'dev/ryanhcode/sable/sublevel/storage/debug/**'

@@ -6,7 +6,7 @@ import dev.ryanhcode.sable.api.SubLevelHelper;
 import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.companion.math.BoundingBox3d;
 import dev.ryanhcode.sable.mixinterface.toast.SableToastableServer;
-import dev.ryanhcode.sable.mixin.plot.serialization.ChunkMapExtension;
+import dev.ryanhcode.sable.mixinterface.plot.serialization.ChunkMapExtension;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.storage.HoldingSubLevel;

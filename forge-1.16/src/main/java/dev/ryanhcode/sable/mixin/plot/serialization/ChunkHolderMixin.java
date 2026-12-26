@@ -1,5 +1,6 @@
 package dev.ryanhcode.sable.mixin.plot.serialization;
 
+import dev.ryanhcode.sable.mixinterface.plot.serialization.ChunkMapExtension;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.server.ChunkHolder;
 import net.minecraft.world.server.ChunkManager;
