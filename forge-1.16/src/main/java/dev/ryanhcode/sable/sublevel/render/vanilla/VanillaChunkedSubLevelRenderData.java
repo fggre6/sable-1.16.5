@@ -370,7 +370,11 @@ public class VanillaChunkedSubLevelRenderData implements SubLevelRenderData {
             MC_MODEL_MATRIX.m33 = jomlResult.m33();
 
             buffer.bind();
+            // 1.16.5: vertex attribute pointers must be set against the currently bound VBO,
+            // i.e. AFTER buffer.bind(), matching vanilla WorldRenderer.renderChunkLayer.
+            net.minecraft.client.renderer.vertex.DefaultVertexFormats.BLOCK.setupBufferState(0L);
             buffer.draw(MC_MODEL_MATRIX, 7); // 7 = GL_QUADS
+            net.minecraft.client.renderer.vertex.DefaultVertexFormats.BLOCK.clearBufferState();
         }
     }
 

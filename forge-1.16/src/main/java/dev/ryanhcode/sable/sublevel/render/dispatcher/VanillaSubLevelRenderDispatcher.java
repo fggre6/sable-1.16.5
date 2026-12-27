@@ -170,9 +170,7 @@ public class VanillaSubLevelRenderDispatcher implements SubLevelRenderDispatcher
         final ShaderInstance shader = dev.ryanhcode.sable.sublevel.render.SableShaderStorage.getCurrent();
         for (final RenderType layer : RenderType.chunkBufferLayers()) {
             layer.setupRenderState();
-            DefaultVertexFormats.BLOCK.setupBufferState(0L);
             this.renderSectionLayer(sublevels, layer, shader, cameraX, cameraY, cameraZ, modelView, projection, partialTicks);
-            DefaultVertexFormats.BLOCK.clearBufferState();
             layer.clearRenderState();
         }
 
