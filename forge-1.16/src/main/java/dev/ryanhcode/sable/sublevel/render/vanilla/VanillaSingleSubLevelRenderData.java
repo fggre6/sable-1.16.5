@@ -145,38 +145,39 @@ public class VanillaSingleSubLevelRenderData implements SubLevelRenderData {
             transform.rotate(new Quaternionf(renderRot));
 
             // 1.16.5: Convert JOML Matrix4f to MC Matrix4f for MatrixStack operations
+            // JOML and MC Matrix4f field (row,col) conventions are transposed: MC.mRC = joml.mCR.
             MC_MODEL_VIEW.m00 = modelView.m00();
-            MC_MODEL_VIEW.m01 = modelView.m01();
-            MC_MODEL_VIEW.m02 = modelView.m02();
-            MC_MODEL_VIEW.m03 = modelView.m03();
-            MC_MODEL_VIEW.m10 = modelView.m10();
+            MC_MODEL_VIEW.m01 = modelView.m10();
+            MC_MODEL_VIEW.m02 = modelView.m20();
+            MC_MODEL_VIEW.m03 = modelView.m30();
+            MC_MODEL_VIEW.m10 = modelView.m01();
             MC_MODEL_VIEW.m11 = modelView.m11();
-            MC_MODEL_VIEW.m12 = modelView.m12();
-            MC_MODEL_VIEW.m13 = modelView.m13();
-            MC_MODEL_VIEW.m20 = modelView.m20();
-            MC_MODEL_VIEW.m21 = modelView.m21();
+            MC_MODEL_VIEW.m12 = modelView.m21();
+            MC_MODEL_VIEW.m13 = modelView.m31();
+            MC_MODEL_VIEW.m20 = modelView.m02();
+            MC_MODEL_VIEW.m21 = modelView.m12();
             MC_MODEL_VIEW.m22 = modelView.m22();
-            MC_MODEL_VIEW.m23 = modelView.m23();
-            MC_MODEL_VIEW.m30 = modelView.m30();
-            MC_MODEL_VIEW.m31 = modelView.m31();
-            MC_MODEL_VIEW.m32 = modelView.m32();
+            MC_MODEL_VIEW.m23 = modelView.m32();
+            MC_MODEL_VIEW.m30 = modelView.m03();
+            MC_MODEL_VIEW.m31 = modelView.m13();
+            MC_MODEL_VIEW.m32 = modelView.m23();
             MC_MODEL_VIEW.m33 = modelView.m33();
 
             MC_TRANSFORM.m00 = transform.m00();
-            MC_TRANSFORM.m01 = transform.m01();
-            MC_TRANSFORM.m02 = transform.m02();
-            MC_TRANSFORM.m03 = transform.m03();
-            MC_TRANSFORM.m10 = transform.m10();
+            MC_TRANSFORM.m01 = transform.m10();
+            MC_TRANSFORM.m02 = transform.m20();
+            MC_TRANSFORM.m03 = transform.m30();
+            MC_TRANSFORM.m10 = transform.m01();
             MC_TRANSFORM.m11 = transform.m11();
-            MC_TRANSFORM.m12 = transform.m12();
-            MC_TRANSFORM.m13 = transform.m13();
-            MC_TRANSFORM.m20 = transform.m20();
-            MC_TRANSFORM.m21 = transform.m21();
+            MC_TRANSFORM.m12 = transform.m21();
+            MC_TRANSFORM.m13 = transform.m31();
+            MC_TRANSFORM.m20 = transform.m02();
+            MC_TRANSFORM.m21 = transform.m12();
             MC_TRANSFORM.m22 = transform.m22();
-            MC_TRANSFORM.m23 = transform.m23();
-            MC_TRANSFORM.m30 = transform.m30();
-            MC_TRANSFORM.m31 = transform.m31();
-            MC_TRANSFORM.m32 = transform.m32();
+            MC_TRANSFORM.m23 = transform.m32();
+            MC_TRANSFORM.m30 = transform.m03();
+            MC_TRANSFORM.m31 = transform.m13();
+            MC_TRANSFORM.m32 = transform.m23();
             MC_TRANSFORM.m33 = transform.m33();
 
             // 1.16.5: MC Matrix4f.multiply() modifies in place; pose = pose * modelView * transform

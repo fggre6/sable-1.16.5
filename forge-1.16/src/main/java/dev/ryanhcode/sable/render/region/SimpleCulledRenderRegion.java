@@ -60,21 +60,22 @@ public abstract class SimpleCulledRenderRegion {
 
         // 1.16.5: Convert JOML Matrix4f to MC Matrix4f for VertexBuffer.draw()
         final net.minecraft.util.math.vector.Matrix4f mcMatrix = new net.minecraft.util.math.vector.Matrix4f();
+        // JOML and MC Matrix4f field (row,col) conventions are transposed: MC.mRC = joml.mCR.
         mcMatrix.m00 = modelViewMatrix.m00();
-        mcMatrix.m01 = modelViewMatrix.m01();
-        mcMatrix.m02 = modelViewMatrix.m02();
-        mcMatrix.m03 = modelViewMatrix.m03();
-        mcMatrix.m10 = modelViewMatrix.m10();
+        mcMatrix.m01 = modelViewMatrix.m10();
+        mcMatrix.m02 = modelViewMatrix.m20();
+        mcMatrix.m03 = modelViewMatrix.m30();
+        mcMatrix.m10 = modelViewMatrix.m01();
         mcMatrix.m11 = modelViewMatrix.m11();
-        mcMatrix.m12 = modelViewMatrix.m12();
-        mcMatrix.m13 = modelViewMatrix.m13();
-        mcMatrix.m20 = modelViewMatrix.m20();
-        mcMatrix.m21 = modelViewMatrix.m21();
+        mcMatrix.m12 = modelViewMatrix.m21();
+        mcMatrix.m13 = modelViewMatrix.m31();
+        mcMatrix.m20 = modelViewMatrix.m02();
+        mcMatrix.m21 = modelViewMatrix.m12();
         mcMatrix.m22 = modelViewMatrix.m22();
-        mcMatrix.m23 = modelViewMatrix.m23();
-        mcMatrix.m30 = modelViewMatrix.m30();
-        mcMatrix.m31 = modelViewMatrix.m31();
-        mcMatrix.m32 = modelViewMatrix.m32();
+        mcMatrix.m23 = modelViewMatrix.m32();
+        mcMatrix.m30 = modelViewMatrix.m03();
+        mcMatrix.m31 = modelViewMatrix.m13();
+        mcMatrix.m32 = modelViewMatrix.m23();
         mcMatrix.m33 = modelViewMatrix.m33();
 
         this.buffer.bind();

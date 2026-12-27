@@ -329,21 +329,22 @@ public class SimpleCulledRenderRegionBuilder {
     public void render(@NotNull final Matrix4f matrix4f, @NotNull final IVertexBuilder consumer) {
         // 1.16.5: IVertexBuilder.vertex() requires MC Matrix4f, not JOML Matrix4f
         final net.minecraft.util.math.vector.Matrix4f mcMatrix = new net.minecraft.util.math.vector.Matrix4f();
+        // JOML and MC Matrix4f field (row,col) conventions are transposed: MC.mRC = joml.mCR.
         mcMatrix.m00 = matrix4f.m00();
-        mcMatrix.m01 = matrix4f.m01();
-        mcMatrix.m02 = matrix4f.m02();
-        mcMatrix.m03 = matrix4f.m03();
-        mcMatrix.m10 = matrix4f.m10();
+        mcMatrix.m01 = matrix4f.m10();
+        mcMatrix.m02 = matrix4f.m20();
+        mcMatrix.m03 = matrix4f.m30();
+        mcMatrix.m10 = matrix4f.m01();
         mcMatrix.m11 = matrix4f.m11();
-        mcMatrix.m12 = matrix4f.m12();
-        mcMatrix.m13 = matrix4f.m13();
-        mcMatrix.m20 = matrix4f.m20();
-        mcMatrix.m21 = matrix4f.m21();
+        mcMatrix.m12 = matrix4f.m21();
+        mcMatrix.m13 = matrix4f.m31();
+        mcMatrix.m20 = matrix4f.m02();
+        mcMatrix.m21 = matrix4f.m12();
         mcMatrix.m22 = matrix4f.m22();
-        mcMatrix.m23 = matrix4f.m23();
-        mcMatrix.m30 = matrix4f.m30();
-        mcMatrix.m31 = matrix4f.m31();
-        mcMatrix.m32 = matrix4f.m32();
+        mcMatrix.m23 = matrix4f.m32();
+        mcMatrix.m30 = matrix4f.m03();
+        mcMatrix.m31 = matrix4f.m13();
+        mcMatrix.m32 = matrix4f.m23();
         mcMatrix.m33 = matrix4f.m33();
 
         for (final Cube cube : this.cubes) {

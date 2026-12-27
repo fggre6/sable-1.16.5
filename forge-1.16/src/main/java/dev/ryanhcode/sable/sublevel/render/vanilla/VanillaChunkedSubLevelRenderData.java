@@ -374,21 +374,26 @@ public class VanillaChunkedSubLevelRenderData implements SubLevelRenderData {
                     .translate((float) (pos.getX() - renderRotPoint.x()), (float) (pos.getY() - renderRotPoint.y()), (float) (pos.getZ() - renderRotPoint.z()));
 
             final Matrix4f jomlResult = modelView.mul(chunkTransform, MODEL_MATRIX);
+            // 1.16.5 关键修复：JOML Matrix4f 与 MC Matrix4f 的字段 (row,col) 约定互为转置。
+            // JOML: 平移在 m30/m31/m32（列主序第 4 列），get(float[]) 按 R*4+C 输出。
+            // MC:   平移在 m03/m13/m23，store(FloatBuffer) 按 C*4+R 输出。
+            // 要让两者产生相同的 GL 列主序 16 float，必须 MC.mRC = joml.mCR（交换行列下标）。
+            // 同名直拷会传入 Mᵀ，使 w' = tx*x+ty*y+tz*z+1 穿过 0，产生覆盖全屏的黑色退化几何。
             MC_MODEL_MATRIX.m00 = jomlResult.m00();
-            MC_MODEL_MATRIX.m01 = jomlResult.m01();
-            MC_MODEL_MATRIX.m02 = jomlResult.m02();
-            MC_MODEL_MATRIX.m03 = jomlResult.m03();
-            MC_MODEL_MATRIX.m10 = jomlResult.m10();
+            MC_MODEL_MATRIX.m01 = jomlResult.m10();
+            MC_MODEL_MATRIX.m02 = jomlResult.m20();
+            MC_MODEL_MATRIX.m03 = jomlResult.m30();
+            MC_MODEL_MATRIX.m10 = jomlResult.m01();
             MC_MODEL_MATRIX.m11 = jomlResult.m11();
-            MC_MODEL_MATRIX.m12 = jomlResult.m12();
-            MC_MODEL_MATRIX.m13 = jomlResult.m13();
-            MC_MODEL_MATRIX.m20 = jomlResult.m20();
-            MC_MODEL_MATRIX.m21 = jomlResult.m21();
+            MC_MODEL_MATRIX.m12 = jomlResult.m21();
+            MC_MODEL_MATRIX.m13 = jomlResult.m31();
+            MC_MODEL_MATRIX.m20 = jomlResult.m02();
+            MC_MODEL_MATRIX.m21 = jomlResult.m12();
             MC_MODEL_MATRIX.m22 = jomlResult.m22();
-            MC_MODEL_MATRIX.m23 = jomlResult.m23();
-            MC_MODEL_MATRIX.m30 = jomlResult.m30();
-            MC_MODEL_MATRIX.m31 = jomlResult.m31();
-            MC_MODEL_MATRIX.m32 = jomlResult.m32();
+            MC_MODEL_MATRIX.m23 = jomlResult.m32();
+            MC_MODEL_MATRIX.m30 = jomlResult.m03();
+            MC_MODEL_MATRIX.m31 = jomlResult.m13();
+            MC_MODEL_MATRIX.m32 = jomlResult.m23();
             MC_MODEL_MATRIX.m33 = jomlResult.m33();
 
             buffer.bind();
@@ -399,10 +404,12 @@ public class VanillaChunkedSubLevelRenderData implements SubLevelRenderData {
             buffer.draw(MC_MODEL_MATRIX, 7); // 7 = GL_QUADS
             final int errPostDraw = org.lwjgl.opengl.GL11C.glGetError();
             net.minecraft.client.renderer.vertex.DefaultVertexFormats.BLOCK.clearBufferState();
+            net.minecraft.client.renderer.vertex.VertexBuffer.unbind();
+            com.mojang.blaze3d.systems.RenderSystem.clearCurrentColor();
             if (diag) {
                 Sable.LOGGER.info("[SABLE-GL] chunk draw errPre={}, errPost={}, modelViewTrans=({},{},{})",
                         errPreDraw, errPostDraw,
-                        String.format("%.2f", MC_MODEL_MATRIX.m30), String.format("%.2f", MC_MODEL_MATRIX.m31), String.format("%.2f", MC_MODEL_MATRIX.m32));
+                        String.format("%.2f", MC_MODEL_MATRIX.m03), String.format("%.2f", MC_MODEL_MATRIX.m13), String.format("%.2f", MC_MODEL_MATRIX.m23));
             }
         }
 

@@ -237,21 +237,22 @@ public class VanillaSubLevelRenderDispatcher implements SubLevelRenderDispatcher
             dispatcher.sable$setCameraPosition(new Vector3d(cameraPosition.x - chunkOffset.x(), cameraPosition.y - chunkOffset.y(), cameraPosition.z - chunkOffset.z()));
 
             // 1.16.5: Copy joml Matrix4f to MC Matrix4f
+            // JOML and MC Matrix4f field (row,col) conventions are transposed: MC.mRC = joml.mCR.
             mcTransformation.m00 = transformation.m00();
-            mcTransformation.m01 = transformation.m01();
-            mcTransformation.m02 = transformation.m02();
-            mcTransformation.m03 = transformation.m03();
-            mcTransformation.m10 = transformation.m10();
+            mcTransformation.m01 = transformation.m10();
+            mcTransformation.m02 = transformation.m20();
+            mcTransformation.m03 = transformation.m30();
+            mcTransformation.m10 = transformation.m01();
             mcTransformation.m11 = transformation.m11();
-            mcTransformation.m12 = transformation.m12();
-            mcTransformation.m13 = transformation.m13();
-            mcTransformation.m20 = transformation.m20();
-            mcTransformation.m21 = transformation.m21();
+            mcTransformation.m12 = transformation.m21();
+            mcTransformation.m13 = transformation.m31();
+            mcTransformation.m20 = transformation.m02();
+            mcTransformation.m21 = transformation.m12();
             mcTransformation.m22 = transformation.m22();
-            mcTransformation.m23 = transformation.m23();
-            mcTransformation.m30 = transformation.m30();
-            mcTransformation.m31 = transformation.m31();
-            mcTransformation.m32 = transformation.m32();
+            mcTransformation.m23 = transformation.m32();
+            mcTransformation.m30 = transformation.m03();
+            mcTransformation.m31 = transformation.m13();
+            mcTransformation.m32 = transformation.m23();
             mcTransformation.m33 = transformation.m33();
             matrices.last().pose().multiply(mcTransformation);
 
