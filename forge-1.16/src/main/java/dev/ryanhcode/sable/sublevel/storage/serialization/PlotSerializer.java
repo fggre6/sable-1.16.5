@@ -189,7 +189,12 @@ final class PlotSerializer {
                     }
                 }
 
-                physicsSystem.getPipeline().handleChunkSectionAddition(section, global.x, sectionIndex, global.z, true);
+                // 1.16.5: pass uploadDataIfGlobal=false here. During save-load, the Rust
+                // level_colliders body may not yet be registered for this sub-level's id,
+                // and Rapier3D.addChunk would panic on level_colliders.get_mut(id).unwrap().
+                // Chunk voxel data still enters main_level_chunks; live block changes upload
+                // collider data via handleBlockChange().
+                physicsSystem.getPipeline().handleChunkSectionAddition(section, global.x, sectionIndex, global.z, false);
             }
         }
 
