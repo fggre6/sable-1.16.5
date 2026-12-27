@@ -1,12 +1,15 @@
 package dev.ryanhcode.sable;
 
+import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.plot.LevelPlot;
 import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
 import net.minecraft.block.BlockState;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
+import net.minecraft.util.math.SectionPos;
 import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.chunk.ChunkSection;
 import net.minecraft.world.server.ServerWorld;
 
 /**
@@ -50,5 +53,15 @@ public class SableCommonEvents {
         plotChunk.handleBlockChange(localX, y, localZ, oldState, newState);
         plot.updateBoundingBox();
         plot.expandIfNecessary(blockPos);
+
+        // Update the physics mass tracker for this block change. Without this, a freshly
+        // spawned sub-level keeps mass 0 (built at onSubLevelAdded before any blocks existed)
+        // and processSubLevelRemovals() destroys it on the very first tick.
+        final ServerSubLevelContainer serverContainer = (ServerSubLevelContainer) container;
+        final int sectionY = SectionPos.blockToSectionCoord(y);
+        final SectionPos sectionPos = SectionPos.of(chunkPos, sectionY);
+        final ChunkSection section = chunk.getSections()[sectionY];
+        serverContainer.physicsSystem().handleBlockChange(
+                sectionPos, section, localX, y & 15, localZ, oldState, newState);
     }
 }
