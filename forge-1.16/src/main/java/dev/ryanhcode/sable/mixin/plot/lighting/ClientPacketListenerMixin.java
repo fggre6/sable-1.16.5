@@ -5,6 +5,7 @@ import net.minecraft.client.network.play.ClientPlayNetHandler;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.network.play.server.SUpdateLightPacket;
 import net.minecraft.world.lighting.WorldLightManager;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -25,7 +26,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ClientPlayNetHandler.class)
 public abstract class ClientPacketListenerMixin {
 
-    @Shadow(aliases = {"field_147300_g"})
+    @Shadow @Final
     private ClientWorld level;
 
     @Inject(method = "handleLightUpdatePacked", at = @At("RETURN"))

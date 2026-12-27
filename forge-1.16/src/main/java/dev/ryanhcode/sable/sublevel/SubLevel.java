@@ -40,8 +40,7 @@ public abstract class SubLevel implements SubLevelAccess {
     @Nullable
     private String name = null;
 
-    @Nullable
-    private LevelPlot plot;
+    private final LevelPlot plot;
 
     protected SubLevel(final World level, final int plotX, final int plotY, final Pose3d pose) {
         this.level = level;
@@ -49,10 +48,18 @@ public abstract class SubLevel implements SubLevelAccess {
         this.plotY = plotY;
         this.pose = new Pose3d(pose);
         this.lastPose = new Pose3d(pose);
+
+        // 1.16.5: create the plot in the constructor like 1.21 so callers (e.g.
+        // ServerSubLevelContainer.createSubLevel's setBiome) never observe a null plot.
+        final SubLevelContainer container = SubLevelContainer.getContainer(level);
+        if (container == null) {
+            throw new IllegalStateException("Level does not have a plot container: " + level);
+        }
+        this.plot = this.createPlot(container, this.plotX, this.plotY, container.getLogPlotSize());
     }
 
     public void initializePlot(final SubLevelContainer container, final int logPlotSize) {
-        this.plot = this.createPlot(container, this.plotX, this.plotY, logPlotSize);
+        // Plot is already created in the constructor; kept for API compatibility.
     }
 
     protected abstract LevelPlot createPlot(final SubLevelContainer plotContainer, final int plotX, final int plotY, final int logPlotSize);

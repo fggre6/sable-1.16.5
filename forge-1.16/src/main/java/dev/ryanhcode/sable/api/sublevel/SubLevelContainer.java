@@ -1,5 +1,6 @@
 package dev.ryanhcode.sable.api.sublevel;
 
+import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
 import dev.ryanhcode.sable.companion.math.Pose3d;
 import dev.ryanhcode.sable.mixinterface.plot.SubLevelContainerHolder;
@@ -10,6 +11,8 @@ import it.unimi.dsi.fastutil.objects.*;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
+import net.minecraft.world.chunk.Chunk;
+import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector2i;
@@ -274,6 +277,42 @@ public abstract class SubLevelContainer {
 
     public @Nullable LevelPlot getPlot(final ChunkPos chunkPos) {
         return this.getPlot(chunkPos.x, chunkPos.z);
+    }
+
+    /**
+     * @return the plot chunk stored at a global chunk position, or null if none is loaded.
+     */
+    public @Nullable Chunk getChunk(final ChunkPos pos) {
+        if (!this.inBounds(pos)) {
+            return null;
+        }
+        final LevelPlot plot = this.getPlot(pos);
+        if (plot == null) {
+            return null;
+        }
+        return plot.getChunk(plot.toLocal(pos));
+    }
+
+    /**
+     * Registers a chunk decoded from a network packet into the plot at the given global position.
+     */
+    public void newPopulatedChunk(final ChunkPos pos, final Chunk chunk) {
+        if (!this.inBounds(pos)) {
+            return;
+        }
+        final LevelPlot plot = this.getPlot(pos);
+        if (plot == null) {
+            Sable.LOGGER.error("Cannot add plot chunk at {} in nonexistent plot", pos);
+            return;
+        }
+        final ChunkPos local = plot.toLocal(pos);
+        if (plot.getChunkHolder(local) != null) {
+            // Duplicate chunk packet: refresh bounding box in place instead of throwing.
+            plot.rebuildAllChunkBoundingBoxes();
+            return;
+        }
+        final PlotChunkHolder holder = PlotChunkHolder.create(chunk.getLevel(), pos, plot.getLightEngine(), chunk);
+        plot.addChunkHolder(local, holder, false);
     }
 
     public @Nullable LevelPlot getPlot(final int chunkX, final int chunkZ) {

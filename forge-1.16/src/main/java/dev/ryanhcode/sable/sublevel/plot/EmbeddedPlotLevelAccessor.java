@@ -85,16 +85,38 @@ public class EmbeddedPlotLevelAccessor {
         return this.level.getWorldBorder();
     }
 
+    /**
+     * Resolves the plot chunk holding a global block position, creating it on demand.
+     * 1.16.5 routes level.setBlock through ServerChunkProvider which would generate a
+     * native world chunk at the far-away plot coordinates instead of the plot's own chunk.
+     */
+    private @Nullable net.minecraft.world.chunk.Chunk resolvePlotChunk(final BlockPos globalPos) {
+        final ChunkPos global = new ChunkPos(globalPos);
+        final ChunkPos local = this.plot.toLocal(global);
+        net.minecraft.world.chunk.Chunk chunk = this.plot.getChunk(local);
+        if (chunk == null) {
+            this.plot.newEmptyChunk(global);
+            chunk = this.plot.getChunk(local);
+        }
+        return chunk;
+    }
+
     public @Nullable TileEntity getBlockEntity(final BlockPos blockPos) {
-        return this.level.getBlockEntity(blockPos.offset(this.center));
+        final BlockPos globalPos = blockPos.offset(this.center);
+        final net.minecraft.world.chunk.Chunk chunk = this.resolvePlotChunk(globalPos);
+        return chunk != null ? chunk.getBlockEntity(globalPos) : null;
     }
 
     public BlockState getBlockState(final BlockPos blockPos) {
-        return this.level.getBlockState(blockPos.offset(this.center));
+        final BlockPos globalPos = blockPos.offset(this.center);
+        final net.minecraft.world.chunk.Chunk chunk = this.resolvePlotChunk(globalPos);
+        return chunk != null ? chunk.getBlockState(globalPos) : net.minecraft.block.Blocks.AIR.defaultBlockState();
     }
 
     public FluidState getFluidState(final BlockPos blockPos) {
-        return this.level.getFluidState(blockPos.offset(this.center));
+        final BlockPos globalPos = blockPos.offset(this.center);
+        final net.minecraft.world.chunk.Chunk chunk = this.resolvePlotChunk(globalPos);
+        return chunk != null ? chunk.getFluidState(globalPos) : net.minecraft.fluid.Fluids.EMPTY.defaultFluidState();
     }
 
     public List<Entity> getEntities(@Nullable final Entity entity, final AxisAlignedBB aABB, final Predicate<? super Entity> predicate) {
@@ -106,7 +128,8 @@ public class EmbeddedPlotLevelAccessor {
     }
 
     public @Nullable IChunk getChunk(final int i, final int j, final ChunkStatus chunkStatus, final boolean bl) {
-        return this.level.getChunk(i + this.centerChunk.x, j + this.centerChunk.z, chunkStatus, bl);
+        final ChunkPos global = new ChunkPos(i + this.centerChunk.x, j + this.centerChunk.z);
+        return this.plot.getChunk(this.plot.toLocal(global));
     }
 
     public ITickList<Block> getBlockTicks() {
@@ -134,7 +157,8 @@ public class EmbeddedPlotLevelAccessor {
     }
 
     public boolean hasChunk(final int i, final int j) {
-        return this.level.hasChunk(i + this.centerChunk.x, j + this.centerChunk.z);
+        final ChunkPos global = new ChunkPos(i + this.centerChunk.x, j + this.centerChunk.z);
+        return this.plot.getChunk(this.plot.toLocal(global)) != null;
     }
 
     public Random getRandom() {
@@ -190,15 +214,26 @@ public class EmbeddedPlotLevelAccessor {
     }
 
     public boolean setBlock(final BlockPos blockPos, final BlockState blockState, final int i, final int j) {
-        return this.level.setBlock(blockPos.offset(this.center), blockState, i, j);
+        final BlockPos globalPos = blockPos.offset(this.center);
+        final net.minecraft.world.chunk.Chunk chunk = this.resolvePlotChunk(globalPos);
+        if (chunk == null) {
+            return false;
+        }
+        final BlockState oldState = chunk.setBlockState(globalPos, blockState, (i & 64) != 0);
+        if (oldState == null) {
+            return false;
+        }
+        // 1.16.5: light updates for plot chunks are handled by the plot's own light
+        // engine / packet sender; do not queue them on the main world's light engine.
+        return true;
     }
 
     public boolean removeBlock(final BlockPos blockPos, final boolean bl) {
-        return this.level.removeBlock(blockPos.offset(this.center), bl);
+        return this.setBlock(blockPos, net.minecraft.block.Blocks.AIR.defaultBlockState(), 3, 512);
     }
 
     public boolean destroyBlock(final BlockPos blockPos, final boolean bl, @Nullable final Entity entity, final int i) {
-        return this.level.destroyBlock(blockPos.offset(this.center), bl, entity, i);
+        return this.removeBlock(blockPos, bl);
     }
 
     public World getLevel() {

@@ -513,9 +513,21 @@ public class SableSpawnCommands {
                 accessor(plot).setBlock(new BlockPos(x, 0, z), material, 2, 512);
             }
         }
+
+        // 1.16.5: blocks are written directly into plot chunks (not the normal chunk system),
+        // so refresh the plot bounding box and physics mass tracker before the first tick,
+        // otherwise processSubLevelRemovals() would delete the sub-level for having mass 0.
+        plot.rebuildAllChunkBoundingBoxes();
+        final ServerSubLevel serverSubLevel = (ServerSubLevel) subLevel;
+        serverSubLevel.buildMassTracker();
+        serverSubLevel.updateMergedMassData(1.0f);
+        if (serverSubLevel.getMassTracker().getCenterOfMass() != null) {
+            SableCommandHelper.requireSubLevelPhysicsPipeline(ctx).onStatsChanged(serverSubLevel);
+        }
+
         subLevel.updateLastPose();
         SableCommandHelper.requireSubLevelPhysicsPipeline(ctx).teleport(
-                (ServerSubLevel) subLevel,
+                serverSubLevel,
                 new org.joml.Vector3d(playerPos.x, playerPos.y, playerPos.z),
                 pose.orientation()
         );
