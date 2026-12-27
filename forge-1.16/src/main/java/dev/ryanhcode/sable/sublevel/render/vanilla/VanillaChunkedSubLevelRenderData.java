@@ -338,6 +338,16 @@ public class VanillaChunkedSubLevelRenderData implements SubLevelRenderData {
         //   M = modelView * T(renderPos - cam) * Rot * Scale * T(chunkOrigin - rotationPoint)
         // This maps VBO local coordinates (0..16 relative to chunkOrigin, far-away plot space)
         // into player-space camera view, replacing 1.21's shader CHUNK_OFFSET compensation.
+        //
+        // Sodium/Oculus (present in "Optimized fps") may leave a custom shader program and VAO
+        // bound at this injection point. Our draw uses the fixed-function GL matrix stack
+        // (glMultMatrixf), which a bound shader program would ignore, drawing garbage over the
+        // whole screen. Force program 0 + default VAO for the duration of our draw and restore.
+        final int prevProgram = org.lwjgl.opengl.GL20C.glGetInteger(org.lwjgl.opengl.GL20C.GL_CURRENT_PROGRAM);
+        final int prevVao = org.lwjgl.opengl.GL30C.glGetInteger(org.lwjgl.opengl.GL30C.GL_VERTEX_ARRAY_BINDING);
+        org.lwjgl.opengl.GL20C.glUseProgram(0);
+        org.lwjgl.opengl.GL30C.glBindVertexArray(0);
+
         for (final ChunkRenderDispatcher.ChunkRender renderSection : this.allRenderSections) {
             final VertexBuffer buffer = renderSection.getBuffer(layer);
             if (buffer == null) {
@@ -376,6 +386,9 @@ public class VanillaChunkedSubLevelRenderData implements SubLevelRenderData {
             buffer.draw(MC_MODEL_MATRIX, 7); // 7 = GL_QUADS
             net.minecraft.client.renderer.vertex.DefaultVertexFormats.BLOCK.clearBufferState();
         }
+
+        org.lwjgl.opengl.GL30C.glBindVertexArray(prevVao);
+        org.lwjgl.opengl.GL20C.glUseProgram(prevProgram);
     }
 
     @Override
