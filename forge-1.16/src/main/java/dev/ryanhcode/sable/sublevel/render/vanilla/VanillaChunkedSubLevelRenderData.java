@@ -318,95 +318,59 @@ public class VanillaChunkedSubLevelRenderData implements SubLevelRenderData {
 
     public void renderChunkedSubLevel(final RenderType layer, final ShaderInstance shader, final Matrix4f modelView, final double camX, final double camY, final double camZ) {
         final Pose3dc renderPose = this.subLevel.renderPose();
-        final Vector3d renderPos = new Vector3d(renderPose.position());
+        final Vector3dc renderPos = renderPose.position();
         final Quaterniondc renderRot = renderPose.orientation();
-        final Vector3d renderCOR = renderRot.transform(new Vector3d(renderPose.rotationPoint()).sub(this.origin));
+        final Vector3dc renderScale = renderPose.scale();
+        final Vector3dc renderRotPoint = renderPose.rotationPoint();
 
-        float[] oldFogColor = null;
-
-        final ShaderUniform fogColorUniform = shader.getUniform("FogColor");
-        if (fogColorUniform != null) {
-            // 1.16.5: WaterOcclusionContainer excluded from build - fog occlusion disabled
-            // TODO: Re-enable water occlusion fog when ported to 1.16.5
+        if (shader != null) {
+            final ShaderUniform sableSkyLightScale = shader.getUniform("SableSkyLightScale");
+            if (sableSkyLightScale != null) {
+                final int skyLight = this.subLevel.getLatestSkyLightScale();
+                sableSkyLightScale.set(skyLight / 15.0f);
+                sableSkyLightScale.upload();
+            }
         }
 
-        final ShaderUniform sableSkyLightScale = shader.getUniform("SableSkyLightScale");
-        if (sableSkyLightScale != null) {
-            final int skyLight = this.subLevel.getLatestSkyLightScale();
-            sableSkyLightScale.set(skyLight / 15.0f);
-            sableSkyLightScale.upload();
-        }
-
-        renderPos.sub(renderCOR);
-
-        final Matrix4f transform = TRANSFORM.identity();
-
-        // convert the camera pos to local to the origin / rotated
-        final Vector3d fogOffset = new Vector3d(camX, camY, camZ).sub(renderPos).mul(-1.0);
-
-        transform.translate((float) (renderPos.x() - camX - fogOffset.x), (float) (renderPos.y() - camY - fogOffset.y), (float) (renderPos.z() - camZ - fogOffset.z));
-        transform.rotate(new Quaternionf(renderRot));
-
-        // 1.16.5: Always compute MC Matrix4f for shader uniform and draw call
-        final Matrix4f jomlResult = modelView.mul(transform, MODEL_MATRIX);
-        MC_MODEL_MATRIX.m00 = jomlResult.m00();
-        MC_MODEL_MATRIX.m01 = jomlResult.m01();
-        MC_MODEL_MATRIX.m02 = jomlResult.m02();
-        MC_MODEL_MATRIX.m03 = jomlResult.m03();
-        MC_MODEL_MATRIX.m10 = jomlResult.m10();
-        MC_MODEL_MATRIX.m11 = jomlResult.m11();
-        MC_MODEL_MATRIX.m12 = jomlResult.m12();
-        MC_MODEL_MATRIX.m13 = jomlResult.m13();
-        MC_MODEL_MATRIX.m20 = jomlResult.m20();
-        MC_MODEL_MATRIX.m21 = jomlResult.m21();
-        MC_MODEL_MATRIX.m22 = jomlResult.m22();
-        MC_MODEL_MATRIX.m23 = jomlResult.m23();
-        MC_MODEL_MATRIX.m30 = jomlResult.m30();
-        MC_MODEL_MATRIX.m31 = jomlResult.m31();
-        MC_MODEL_MATRIX.m32 = jomlResult.m32();
-        MC_MODEL_MATRIX.m33 = jomlResult.m33();
-
-        // 1.16.5: shader.MODEL_VIEW_MATRIX doesn't exist; use getUniform("ModelViewMat")
-        final ShaderUniform modelViewMatUniform = shader.getUniform("ModelViewMat");
-        if (modelViewMatUniform != null) {
-            modelViewMatUniform.set(MC_MODEL_MATRIX);
-            modelViewMatUniform.upload();
-
-            // TODO: IrisCompat.isLoaded() - Iris compat not available in 1.16.5 build
-            // if (IrisCompat.isLoaded()) {
-            //     SableIrisCompat.refreshModelMatrices(shader);
-            // }
-        }
-
-        // TODO: sorting
-        // 1.16.5: shader.CHUNK_OFFSET doesn't exist; use getUniform("ChunkOffset")
-        final ShaderUniform chunkOffsetUniform = shader.getUniform("ChunkOffset");
-
+        // 1.16.5 fixed pipeline has no CHUNK_OFFSET / ModelViewMat shader uniforms.
+        // modelView is camera-rotation-only (no -cam translation). Bake the full transform
+        // into the matrix passed to VertexBuffer.draw() for each chunk:
+        //   M = modelView * T(renderPos - cam) * Rot * Scale * T(chunkOrigin - rotationPoint)
+        // This maps VBO local coordinates (0..16 relative to chunkOrigin, far-away plot space)
+        // into player-space camera view, replacing 1.21's shader CHUNK_OFFSET compensation.
         for (final ChunkRenderDispatcher.ChunkRender renderSection : this.allRenderSections) {
-            // 1.16.5: getBuffer returns null if layer not present
             final VertexBuffer buffer = renderSection.getBuffer(layer);
             if (buffer == null) {
                 continue;
             }
 
-            if (chunkOffsetUniform != null) {
-                final BlockPos pos = renderSection.getOrigin();
-                final Vector3d fogOffsetRot = renderRot.transformInverse(fogOffset, new Vector3d());
-                chunkOffsetUniform.set((float) (pos.getX() - this.origin.x() + fogOffsetRot.x()), (float) (pos.getY() - this.origin.y() + fogOffsetRot.y()), (float) (pos.getZ() - this.origin.z() + fogOffsetRot.z()));
-                chunkOffsetUniform.upload();
-            }
+            final BlockPos pos = renderSection.getOrigin();
+            final Matrix4f chunkTransform = TRANSFORM.identity()
+                    .translate((float) (renderPos.x() - camX), (float) (renderPos.y() - camY), (float) (renderPos.z() - camZ))
+                    .rotate(new Quaternionf(renderRot))
+                    .scale((float) renderScale.x(), (float) renderScale.y(), (float) renderScale.z())
+                    .translate((float) (pos.getX() - renderRotPoint.x()), (float) (pos.getY() - renderRotPoint.y()), (float) (pos.getZ() - renderRotPoint.z()));
+
+            final Matrix4f jomlResult = modelView.mul(chunkTransform, MODEL_MATRIX);
+            MC_MODEL_MATRIX.m00 = jomlResult.m00();
+            MC_MODEL_MATRIX.m01 = jomlResult.m01();
+            MC_MODEL_MATRIX.m02 = jomlResult.m02();
+            MC_MODEL_MATRIX.m03 = jomlResult.m03();
+            MC_MODEL_MATRIX.m10 = jomlResult.m10();
+            MC_MODEL_MATRIX.m11 = jomlResult.m11();
+            MC_MODEL_MATRIX.m12 = jomlResult.m12();
+            MC_MODEL_MATRIX.m13 = jomlResult.m13();
+            MC_MODEL_MATRIX.m20 = jomlResult.m20();
+            MC_MODEL_MATRIX.m21 = jomlResult.m21();
+            MC_MODEL_MATRIX.m22 = jomlResult.m22();
+            MC_MODEL_MATRIX.m23 = jomlResult.m23();
+            MC_MODEL_MATRIX.m30 = jomlResult.m30();
+            MC_MODEL_MATRIX.m31 = jomlResult.m31();
+            MC_MODEL_MATRIX.m32 = jomlResult.m32();
+            MC_MODEL_MATRIX.m33 = jomlResult.m33();
 
             buffer.bind();
-            // 1.16.5: VertexBuffer.draw() requires (Matrix4f, int) - MC Matrix4f and GL mode
             buffer.draw(MC_MODEL_MATRIX, 7); // 7 = GL_QUADS
-        }
-
-        if (chunkOffsetUniform != null) {
-            chunkOffsetUniform.set(0f, 0f, 0f);
-        }
-
-        if (oldFogColor != null && fogColorUniform != null) {
-            fogColorUniform.set(oldFogColor[0], oldFogColor[1], oldFogColor[2], oldFogColor[3]);
         }
     }
 

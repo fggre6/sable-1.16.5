@@ -44,6 +44,9 @@ public class VanillaSubLevelRenderDispatcher implements SubLevelRenderDispatcher
     }
 
     public static void setupDynamicEffects(final ShaderInstance shader, final boolean onSubLevel, final boolean upload) {
+        if (shader == null) {
+            return;
+        }
         final ShaderUniform sableEnableNormalLighting = shader.getUniform("SableEnableNormalLighting");
         final ShaderUniform sableEnableSkyLightShadows = shader.getUniform("SableEnableSkyLightShadows");
 
@@ -161,12 +164,15 @@ public class VanillaSubLevelRenderDispatcher implements SubLevelRenderDispatcher
     public void renderAfterSections(final Iterable<ClientSubLevel> sublevels, final double cameraX, final double cameraY, final double cameraZ, final Matrix4f modelView, final Matrix4f projection, final float partialTicks) {
         // 1.16.5: renderChunkLayer injection is unreliable due to refmap issues.
         // Instead, iterate all chunk buffer layers here and call renderSectionLayer for each.
+        // 1.16.5 uses the fixed-function pipeline: RenderType.setupRenderState() never calls
+        // ShaderInstance.apply(), so SableShaderStorage.getCurrent() is normally null. Do not
+        // gate the chunked sub-level pass on a shader; renderSectionLayer handles shader == null.
+        final ShaderInstance shader = dev.ryanhcode.sable.sublevel.render.SableShaderStorage.getCurrent();
         for (final RenderType layer : RenderType.chunkBufferLayers()) {
             layer.setupRenderState();
-            final ShaderInstance shader = dev.ryanhcode.sable.sublevel.render.SableShaderStorage.getCurrent();
-            if (shader != null) {
-                this.renderSectionLayer(sublevels, layer, shader, cameraX, cameraY, cameraZ, modelView, projection, partialTicks);
-            }
+            DefaultVertexFormats.BLOCK.setupBufferState(0L);
+            this.renderSectionLayer(sublevels, layer, shader, cameraX, cameraY, cameraZ, modelView, projection, partialTicks);
+            DefaultVertexFormats.BLOCK.clearBufferState();
             layer.clearRenderState();
         }
 
