@@ -6,6 +6,7 @@ import dev.ryanhcode.sable.Sable;
 // import dev.ryanhcode.sable.api.entity.EntitySubLevelUtil;
 // import dev.ryanhcode.sable.api.sublevel.KinematicContraption;
 // import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
+import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.BoundingBox3i;
 // import dev.ryanhcode.sable.index.SableTags;
@@ -13,6 +14,7 @@ import dev.ryanhcode.sable.companion.math.BoundingBox3i;
 // import dev.ryanhcode.sable.platform.SablePlotPlatform;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
+import dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem;
 // import dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem;
 // import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 // import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -254,6 +256,31 @@ public class ServerLevelPlot extends LevelPlot {
         do {
             this.lightEngine.runUpdates(Integer.MAX_VALUE, true, true);
         } while (this.lightEngine.hasLightWork());
+
+        // 1.16.5: upload this sub-level chunk's voxel sections into the sub-level rigid body's
+        // own octree (global=false, plot != null -> body.insert_chunk). Without this the dynamic
+        // body's octree is empty, find_collision_pairs finds no pairs, and the sub-level falls
+        // straight through the main-world ground. Matches 1.21 ServerLevelPlot.addChunkHolder.
+        final SubLevelPhysicsSystem physicsSystem = ((ServerSubLevelContainer) this.container).physicsSystem();
+        final ChunkSection[] sections = chunk.getSections();
+        boolean hasSolid = false;
+        for (int i = 0; i < sections.length; i++) {
+            final ChunkSection section = sections[i];
+            if (section != null && !section.isEmpty()) {
+                hasSolid = true;
+                break;
+            }
+        }
+        if (hasSolid) {
+            for (int i = 0; i < sections.length; i++) {
+                final ChunkSection section = sections[i];
+                if (section == null || section.isEmpty()) {
+                    continue;
+                }
+                final int sectionY = section.bottomBlockY() >> 4;
+                physicsSystem.getPipeline().handleChunkSectionAddition(section, globalChunkPos.x, sectionY, globalChunkPos.z, true);
+            }
+        }
 
         for (final ServerPlayerEntity player : this.container.getPlayersTracking(globalChunkPos)) {
             SubLevelPlayerChunkSender.sendChunk(player.connection::send, this.lightEngine, chunk);

@@ -38,6 +38,15 @@ public class SableCommonEvents {
         final ChunkPos chunkPos = chunk.getPos();
         final LevelPlot plot = container.getPlot(chunkPos);
         if (plot == null) {
+            // 1.16.5: main-world block changes must still sync to Rapier's global octree
+            // (matches 1.21 SableCommonEvents where physicsSystem().handleBlockChange runs
+            // unconditionally). Otherwise terrain edits don't affect sub-level collisions.
+            final int sectionY = SectionPos.blockToSectionCoord(y);
+            final SectionPos sectionPos = SectionPos.of(chunkPos, sectionY);
+            final ChunkSection[] sections = chunk.getSections();
+            final ChunkSection section = sectionY >= 0 && sectionY < sections.length ? sections[sectionY] : null;
+            ((ServerSubLevelContainer) container).physicsSystem().handleBlockChange(
+                    sectionPos, section, x & 15, y & 15, z & 15, oldState, newState);
             return;
         }
 

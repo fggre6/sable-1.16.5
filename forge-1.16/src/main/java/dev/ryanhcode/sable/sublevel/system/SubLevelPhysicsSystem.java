@@ -26,6 +26,7 @@ import dev.ryanhcode.sable.sublevel.plot.ServerLevelPlot;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2LongMap;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import net.minecraft.crash.CrashReport;
@@ -83,6 +84,8 @@ public class SubLevelPhysicsSystem implements SubLevelObserver {
      * Punch cooldowns for every player
      */
     private final Object2IntMap<UUID> punchCooldowns = new Object2IntOpenHashMap<>();
+    /** 1.16.5: main-world section -> last game time uploaded to Rapier's global octree. */
+    private final it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap uploadedMainSections = new it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap();
     /**
      * The current physics config
      */
@@ -215,6 +218,12 @@ public class SubLevelPhysicsSystem implements SubLevelObserver {
             }
         }
 
+        // 1.16.5: upload main-world terrain around active sub-levels into Rapier's global
+        // octree (global=true path). The 1.21 PhysicsChunkTicketManager that normally drives
+        // this is excluded from the build, so without this the octree stays empty and every
+        // sub-level falls straight through the ground into the void.
+        this.uploadMainWorldTerrain(container);
+
         this.pipeline.tick();
 
         if (!this.paused) {
@@ -231,6 +240,81 @@ public class SubLevelPhysicsSystem implements SubLevelObserver {
             }
 
             SubLevelPhysicsSystem.currentlySteppingSystem = null;
+        }
+    }
+
+    /**
+     * Minimal 1.16.5 replacement for the excluded PhysicsChunkTicketManager: upload the
+     * main-world chunk sections surrounding each active sub-level into Rapier's global
+     * octree so sub-level rigid bodies collide with terrain instead of falling into the void.
+     * Sections already uploaded are cached and refreshed periodically; expired sections are
+     * removed from the octree.
+     */
+    private void uploadMainWorldTerrain(final ServerSubLevelContainer container) {
+        final long now = this.level.getGameTime();
+        final ServerSubLevelContainer holder = (ServerSubLevelContainer) SubLevelContainer.getContainer(this.level);
+        if (holder == null) {
+            return;
+        }
+        final int chunkRadius = 3; // 3 chunks (48 blocks) around each sub-level pose
+        final int minSectionY = 0;              // 1.16.5 min build height = 0
+        final int maxSectionY = 255 >> 4;       // 1.16.5 max build height = 256
+        final boolean diag = now % 100 < 2;
+        int uploaded = 0;
+        String sampleCoord = "";
+
+        for (final SubLevel subLevel : container.getAllSubLevels()) {
+            if (subLevel instanceof ServerSubLevel && subLevel.isRemoved()) {
+                continue;
+            }
+            final org.joml.Vector3dc pos = subLevel.logicalPose().position();
+            final int centerX = (int) java.lang.Math.floor(pos.x()) >> 4;
+            final int centerZ = (int) java.lang.Math.floor(pos.z()) >> 4;
+
+            for (int cx = centerX - chunkRadius; cx <= centerX + chunkRadius; cx++) {
+                for (int cz = centerZ - chunkRadius; cz <= centerZ + chunkRadius; cz++) {
+                    // Skip plot storage chunks (they belong to sub-levels, not the main world).
+                    if (holder.inBounds(cx, cz)) {
+                        continue;
+                    }
+                    if (!this.level.hasChunk(cx, cz)) {
+                        continue;
+                    }
+                    final Chunk chunk = this.level.getChunk(cx, cz);
+                    final ChunkSection[] sections = chunk.getSections();
+                    for (int sectionY = minSectionY; sectionY <= maxSectionY && sectionY < sections.length; sectionY++) {
+                        final ChunkSection section = sections[sectionY];
+                        if (section == null || section.isEmpty()) {
+                            continue;
+                        }
+                        final long key = SectionPos.asLong(cx, sectionY, cz);
+                        final Long lastUpload = this.uploadedMainSections.get(key);
+                        // Re-upload every 40 ticks to pick up terrain edits; first time always uploads.
+                        if (lastUpload != null && now - lastUpload < 40L) {
+                            continue;
+                        }
+                        this.pipeline.handleChunkSectionAddition(section, cx, sectionY, cz, false);
+                        this.uploadedMainSections.put(key, now);
+                        uploaded++;
+                        if (sampleCoord.isEmpty()) sampleCoord = cx + "," + sectionY + "," + cz;
+                    }
+                }
+            }
+        }
+        if (diag) {
+            Sable.LOGGER.info("[SABLE-TERRAIN] tick={}, uploadedMainSections={}, uploadedThisTick={}, sample={}",
+                    now, this.uploadedMainSections.size(), uploaded, sampleCoord);
+        }
+
+        // Expire sections not refreshed for 200 ticks so Rapier's octree doesn't grow unbounded.
+        final ObjectIterator<Long2LongMap.Entry> iter = this.uploadedMainSections.long2LongEntrySet().iterator();
+        while (iter.hasNext()) {
+            final Long2LongMap.Entry entry = iter.next();
+            if (now - entry.getLongValue() > 200L) {
+                final long key = entry.getLongKey();
+                this.pipeline.handleChunkSectionRemoval(SectionPos.x(key), SectionPos.y(key), SectionPos.z(key));
+                iter.remove();
+            }
         }
     }
 

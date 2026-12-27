@@ -77,6 +77,11 @@ public class RapierPhysicsPipeline implements PhysicsPipeline {
 
     private final ServerWorld level;
     private final LevelAccelerator accelerator;
+    private int sable$octreeDiagCount = 0;
+    // 1.16.5: track plot sections already uploaded into a sub-level rigid body's octree so
+    // handleBlockChange can lazily initialize them (Rapier changeBlock is a no-op unless the
+    // section exists in main_level_chunks).
+    private final it.unimi.dsi.fastutil.longs.LongOpenHashSet uploadedPlotSections = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
     private final RapierVoxelColliderBakery colliderBakery;
     private final Int2ObjectMap<ServerSubLevel> activeSubLevels = new Int2ObjectArrayMap<>();
     // private final Object2ObjectMap<KinematicContraption, TrackedKinematicContraption> activeContraptions = new Object2ObjectOpenHashMap<>();  // 暂时排除
@@ -378,16 +383,24 @@ public class RapierPhysicsPipeline implements PhysicsPipeline {
 
         final SectionPos sectionPos = SectionPos.of(x, y, z);
 
+        // 1.16.5: resolve the plot BEFORE reading blocks. For plot sections the real chunk
+        // lives in the plot's chunks[] array at a far-away global coordinate; calling
+        // accelerator.getChunk(x, z) would load a main-world chunk (all air) instead.
+        final LevelPlot plot = SubLevelContainer.getContainer(this.level).getPlot(x, z);
+        final boolean global = plot == null;
+
         // if it's only air, all zeros will do. it'll default to empty neighborhood state and 0 (empty) collider ID
         if (!section.isEmpty()) {
-            final Chunk chunk = this.accelerator.getChunk(x, z);
+            final Chunk chunk = plot != null
+                    ? plot.getChunk(plot.toLocal(new net.minecraft.util.math.ChunkPos(x, z)))
+                    : this.accelerator.getChunk(x, z);
 
             for (int bx = 0; bx < 16; bx++) {
                 for (int bz = 0; bz < 16; bz++) {
                     for (int by = 0; by < 16; by++) {
                         final BlockPos globalPos = new BlockPos(bx + (sectionPos.x() << 4), by + (sectionPos.y() << 4), bz + (sectionPos.z() << 4));
                         final VoxelNeighborhoodState state = VoxelNeighborhoodState.getState(this.accelerator, globalPos, chunk);
-                        final RapierVoxelColliderData colliderData = this.colliderBakery.getPhysicsDataForBlock(this.accelerator.getBlockState(globalPos));
+                        final RapierVoxelColliderData colliderData = this.colliderBakery.getPhysicsDataForBlock(this.accelerator.getBlockState(chunk, globalPos));
 
                         final int index = bx + (bz << 4) + (by << 8);
 
@@ -398,15 +411,25 @@ public class RapierPhysicsPipeline implements PhysicsPipeline {
             }
         }
 
-        final LevelPlot plot = SubLevelContainer.getContainer(this.level).getPlot(x, z);
-        final boolean global = plot == null;
         int id = -1;
 
         if (plot != null && uploadDataIfGlobal) {
             final ServerSubLevel subLevel = (ServerSubLevel) plot.getSubLevel();
             if (this.contains(subLevel)) {
                 id = Rapier3D.getID(subLevel);
+                this.uploadedPlotSections.add(SectionPos.asLong(x, y, z));
             }
+        }
+        if (sable$octreeDiagCount < 12) {
+            sable$octreeDiagCount++;
+            int nonEmpty = 0;
+            int withCollider = 0;
+            for (int v : array) {
+                if ((v & 0xFFFF) != 0) nonEmpty++;
+                if ((v >>> 16) != 0) withCollider++;
+            }
+            Sable.LOGGER.info("[SABLE-OCTREE] global={} id={} section=({},{},{}) nonEmptyState={} withCollider={} uploadedIfGlobal={}",
+                    global, id, x, y, z, nonEmpty, withCollider, uploadDataIfGlobal);
         }
         Rapier3D.addChunk(this.scene.handle(), x, y, z, array, global, id);
     }
@@ -429,6 +452,18 @@ public class RapierPhysicsPipeline implements PhysicsPipeline {
      */
     @Override
     public void handleBlockChange(final SectionPos sectionPos, final ChunkSection chunk, int x, int y, int z, final BlockState oldState, final BlockState newState) {
+        // 1.16.5: lazily initialize the sub-level rigid body's octree section on first block
+        // change. In 1.21 the ticket system uploads plot sections via ServerLevelPlot.addChunkHolder;
+        // 1.16.5 has no ticket system, so without this the plot section is absent from
+        // main_level_chunks and Rapier's changeBlock is a no-op -> the sub-level body has an
+        // empty octree and falls straight through the main-world ground.
+        final long sectionKey = SectionPos.asLong(sectionPos.x(), sectionPos.y(), sectionPos.z());
+        final SubLevelContainer container = SubLevelContainer.getContainer(this.level);
+        if (container != null && container.inBounds(sectionPos.x(), sectionPos.z())
+                && !this.uploadedPlotSections.contains(sectionKey)) {
+            this.handleChunkSectionAddition(chunk, sectionPos.x(), sectionPos.y(), sectionPos.z(), true);
+        }
+
         x = (sectionPos.x() << 4) + x;
         y = (sectionPos.y() << 4) + y;
         z = (sectionPos.z() << 4) + z;
