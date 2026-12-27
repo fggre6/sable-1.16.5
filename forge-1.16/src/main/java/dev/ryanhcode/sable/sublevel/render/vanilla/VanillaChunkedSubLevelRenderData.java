@@ -33,6 +33,7 @@ public class VanillaChunkedSubLevelRenderData implements SubLevelRenderData {
 
     private static final Matrix4f TRANSFORM = new Matrix4f();
     private static final Matrix4f MODEL_MATRIX = new Matrix4f();
+    private static long sable$lastDiagTime = 0;
     // 1.16.5: ShaderUniform.set() requires net.minecraft.util.math.vector.Matrix4f, not org.joml.Matrix4f
     private static final net.minecraft.util.math.vector.Matrix4f MC_MODEL_MATRIX = new net.minecraft.util.math.vector.Matrix4f();
 
@@ -345,8 +346,19 @@ public class VanillaChunkedSubLevelRenderData implements SubLevelRenderData {
         // whole screen. Force program 0 + default VAO for the duration of our draw and restore.
         final int prevProgram = org.lwjgl.opengl.GL20C.glGetInteger(org.lwjgl.opengl.GL20C.GL_CURRENT_PROGRAM);
         final int prevVao = org.lwjgl.opengl.GL30C.glGetInteger(org.lwjgl.opengl.GL30C.GL_VERTEX_ARRAY_BINDING);
-        org.lwjgl.opengl.GL20C.glUseProgram(0);
+        final boolean diag = System.currentTimeMillis() - sable$lastDiagTime > 3000;
+        if (diag) {
+            sable$lastDiagTime = System.currentTimeMillis();
+        }
+        final int errBefore = org.lwjgl.opengl.GL11C.glGetError();
+        // Bind VAO 0 so setupBufferState/clearBufferState do not corrupt Sodium's VAO,
+        // but KEEP the active shader program (Oculus/Sodium's chunk shader) intact —
+        // forcing glUseProgram(0) breaks Oculus's shader state and blacks the screen.
         org.lwjgl.opengl.GL30C.glBindVertexArray(0);
+        if (diag) {
+            Sable.LOGGER.info("[SABLE-GL] entry layer={}, prevProgram={}, prevVao={}, errBefore={}",
+                    layer, prevProgram, prevVao, errBefore);
+        }
 
         for (final ChunkRenderDispatcher.ChunkRender renderSection : this.allRenderSections) {
             final VertexBuffer buffer = renderSection.getBuffer(layer);
@@ -383,12 +395,22 @@ public class VanillaChunkedSubLevelRenderData implements SubLevelRenderData {
             // 1.16.5: vertex attribute pointers must be set against the currently bound VBO,
             // i.e. AFTER buffer.bind(), matching vanilla WorldRenderer.renderChunkLayer.
             net.minecraft.client.renderer.vertex.DefaultVertexFormats.BLOCK.setupBufferState(0L);
+            final int errPreDraw = org.lwjgl.opengl.GL11C.glGetError();
             buffer.draw(MC_MODEL_MATRIX, 7); // 7 = GL_QUADS
+            final int errPostDraw = org.lwjgl.opengl.GL11C.glGetError();
             net.minecraft.client.renderer.vertex.DefaultVertexFormats.BLOCK.clearBufferState();
+            if (diag) {
+                Sable.LOGGER.info("[SABLE-GL] chunk draw errPre={}, errPost={}, modelViewTrans=({},{},{})",
+                        errPreDraw, errPostDraw,
+                        String.format("%.2f", MC_MODEL_MATRIX.m30), String.format("%.2f", MC_MODEL_MATRIX.m31), String.format("%.2f", MC_MODEL_MATRIX.m32));
+            }
         }
 
         org.lwjgl.opengl.GL30C.glBindVertexArray(prevVao);
-        org.lwjgl.opengl.GL20C.glUseProgram(prevProgram);
+        if (diag) {
+            Sable.LOGGER.info("[SABLE-GL] exit errAfter={}, restoredVao={}",
+                    org.lwjgl.opengl.GL11C.glGetError(), prevVao);
+        }
     }
 
     @Override
