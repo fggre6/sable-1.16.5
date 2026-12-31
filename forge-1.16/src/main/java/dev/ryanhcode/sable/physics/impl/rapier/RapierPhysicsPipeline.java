@@ -1,6 +1,7 @@
 package dev.ryanhcode.sable.physics.impl.rapier;
 
 import dev.ryanhcode.sable.Sable;
+import dev.ryanhcode.sable.api.block.BlockWithSubLevelCollisionCallback;
 import dev.ryanhcode.sable.api.physics.PhysicsPipeline;
 import dev.ryanhcode.sable.api.physics.PhysicsPipelineBody;
 import dev.ryanhcode.sable.api.physics.constraint.*;
@@ -459,8 +460,10 @@ public class RapierPhysicsPipeline implements PhysicsPipeline {
         // empty octree and falls straight through the main-world ground.
         final long sectionKey = SectionPos.asLong(sectionPos.x(), sectionPos.y(), sectionPos.z());
         final SubLevelContainer container = SubLevelContainer.getContainer(this.level);
-        if (container != null && container.inBounds(sectionPos.x(), sectionPos.z())
-                && !this.uploadedPlotSections.contains(sectionKey)) {
+        // 1.16.5: plot blocks live at far-away global coordinates inside the plot's own chunks,
+        // so block states/neighbours must be read from the plot (main world there is always air).
+        final LevelPlot plot = container != null ? container.getPlot(sectionPos.x(), sectionPos.z()) : null;
+        if (plot != null && !this.uploadedPlotSections.contains(sectionKey)) {
             this.handleChunkSectionAddition(chunk, sectionPos.x(), sectionPos.y(), sectionPos.z(), true);
         }
 
@@ -469,6 +472,30 @@ public class RapierPhysicsPipeline implements PhysicsPipeline {
         z = (sectionPos.z() << 4) + z;
 
         final BlockPos globalBlockPos = new BlockPos(x, y, z);
+
+        if (plot != null) {
+            for (final Direction dir : Direction.values()) {
+                final BlockPos pos = new BlockPos(globalBlockPos.getX() + dir.getStepX(), globalBlockPos.getY() + dir.getStepY(), globalBlockPos.getZ() + dir.getStepZ());
+                // 越界/未加载的 plot 邻居在 Rapier 端没有对应 section，changeBlock 也会是 no-op，直接跳过
+                final Chunk neighborChunk = this.getPlotChunk(plot, pos);
+                if (neighborChunk == null) {
+                    continue;
+                }
+                final VoxelNeighborhoodState state = this.getPlotNeighborhoodState(plot, pos);
+                final RapierVoxelColliderData colliderData = this.colliderBakery.getPhysicsDataForBlock(this.accelerator.getBlockState(neighborChunk, pos));
+
+                final int colliderValue = colliderData == null ? 0 : colliderData.handle() + 1;
+                Rapier3D.changeBlock(this.scene.handle(), pos.getX(), pos.getY(), pos.getZ(), packBlockState(state, colliderValue));
+            }
+
+            // do it for the block without offset
+            final VoxelNeighborhoodState state = this.getPlotNeighborhoodState(plot, globalBlockPos);
+            final RapierVoxelColliderData colliderData = this.colliderBakery.getPhysicsDataForBlock(newState);
+
+            final int colliderValue = colliderData == null ? 0 : colliderData.handle() + 1;
+            Rapier3D.changeBlock(this.scene.handle(), x, y, z, packBlockState(state, colliderValue));
+            return;
+        }
 
         for (final Direction dir : Direction.values()) {
             final BlockPos pos = new BlockPos(globalBlockPos.getX() + dir.getStepX(), globalBlockPos.getY() + dir.getStepY(), globalBlockPos.getZ() + dir.getStepZ());
@@ -485,6 +512,84 @@ public class RapierPhysicsPipeline implements PhysicsPipeline {
 
         final int colliderValue = colliderData == null ? 0 : colliderData.handle() + 1;
         Rapier3D.changeBlock(this.scene.handle(), x, y, z, packBlockState(state, colliderValue));
+    }
+
+    /**
+     * @return the real chunk backing the given plot-space block position, or null if the
+     * position is outside the plot or its chunk is not loaded.
+     */
+    @Nullable
+    private Chunk getPlotChunk(final LevelPlot plot, final BlockPos pos) {
+        return plot.getChunk(plot.toLocal(new net.minecraft.util.math.ChunkPos(pos)));
+    }
+
+    /**
+     * Reads a block state from the plot's own chunks (AIR if the chunk is not loaded).
+     */
+    private BlockState getPlotBlockState(final LevelPlot plot, final BlockPos pos) {
+        final Chunk plotChunk = this.getPlotChunk(plot, pos);
+        if (plotChunk == null) {
+            return Blocks.AIR.defaultBlockState();
+        }
+        return this.accelerator.getBlockState(plotChunk, pos);
+    }
+
+    /**
+     * Plot-aware equivalent of {@link VoxelNeighborhoodState#getState(LevelAccelerator, BlockPos, Chunk)}:
+     * resolves the block and all six face neighbours from the plot's chunks instead of the main world.
+     */
+    private VoxelNeighborhoodState getPlotNeighborhoodState(final LevelPlot plot, final BlockPos pos) {
+        final BlockState state = this.getPlotBlockState(plot, pos);
+
+        if (VoxelNeighborhoodState.isLiquid(state) || BlockWithSubLevelCollisionCallback.hasCallback(state)) {
+            return VoxelNeighborhoodState.CORNER;
+        }
+
+        if (!VoxelNeighborhoodState.isSolid(this.accelerator, pos, state)) {
+            return VoxelNeighborhoodState.EMPTY;
+        }
+
+        if (!VoxelNeighborhoodState.isFullBlock(this.accelerator, pos, state)) {
+            return VoxelNeighborhoodState.CORNER;
+        }
+
+        boolean allSolid = true;
+        boolean cornerSolid = true;
+        int bothSidesCount = 0;
+
+        for (final Direction.Axis axis : Direction.Axis.values()) {
+            final BlockPos nPos = pos.relative(Direction.get(Direction.AxisDirection.NEGATIVE, axis));
+            final BlockPos pPos = pos.relative(Direction.get(Direction.AxisDirection.POSITIVE, axis));
+
+            final BlockState nState = this.getPlotBlockState(plot, nPos);
+            final BlockState pState = this.getPlotBlockState(plot, pPos);
+
+            final boolean negativeSolid = VoxelNeighborhoodState.isSolid(this.accelerator, nPos, nState) && VoxelNeighborhoodState.isFullBlock(this.accelerator, nPos, nState);
+            final boolean positiveSolid = VoxelNeighborhoodState.isSolid(this.accelerator, pPos, pState) && VoxelNeighborhoodState.isFullBlock(this.accelerator, pPos, pState);
+
+            if (!negativeSolid || !positiveSolid) {
+                allSolid = false;
+            }
+
+            if (negativeSolid && positiveSolid) {
+                cornerSolid = false;
+                bothSidesCount++;
+            }
+        }
+
+        if (allSolid) {
+            return VoxelNeighborhoodState.INTERIOR;
+        }
+
+        if (bothSidesCount == 1) {
+            return VoxelNeighborhoodState.EDGE;
+        }
+
+        if (cornerSolid) {
+            return VoxelNeighborhoodState.CORNER;
+        }
+
+        return VoxelNeighborhoodState.FACE;
     }
 
     @Override
@@ -773,6 +878,10 @@ public class RapierPhysicsPipeline implements PhysicsPipeline {
 
             final ServerSubLevel subLevelA = this.activeSubLevels.get(idA);
             final ServerSubLevel subLevelB = this.activeSubLevels.get(idB);
+
+            // 测试观测：把原始碰撞事件交给运动记录器（写入 .sable/motion/<name>.json 的 collisions 段），
+            // 传入的是碰撞体本地坐标，记录器内部按子世界 pose 转成全局坐标。
+            dev.ryanhcode.sable.test.SubLevelMotionRecorder.onCollision(subLevelA, localPointA, subLevelB, localPointB, forceAmount);
 
             final double minMass = Math.min(subLevelA != null ? subLevelA.getMassTracker().getMass() : Double.MAX_VALUE, subLevelB != null ? subLevelB.getMassTracker().getMass() : Double.MAX_VALUE);
 

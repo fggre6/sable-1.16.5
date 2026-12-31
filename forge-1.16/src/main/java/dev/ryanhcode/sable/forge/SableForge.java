@@ -9,6 +9,7 @@ import dev.ryanhcode.sable.command.argument.SubLevelSelectorModifiers;
 import dev.ryanhcode.sable.physics.config.FloatingBlockMaterialDataHandler;
 import dev.ryanhcode.sable.physics.config.block_properties.PhysicsBlockPropertiesDefinitionLoader;
 import dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysicsData;
+import dev.ryanhcode.sable.test.SubLevelMotionRecorder;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.AddReloadListenerEvent;
@@ -37,6 +38,9 @@ public class SableForge {
 
         // Register sub-level selector modifiers
         SubLevelSelectorModifiers.registerModifiers();
+
+        // Test observer: record per-tick motion of every sub-level into .sable/motion/<name>.json
+        forgeBus.addListener(SubLevelMotionRecorder::onServerTick);
 
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, SableConfig.SPEC);
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, SableServerConfig.SPEC);
