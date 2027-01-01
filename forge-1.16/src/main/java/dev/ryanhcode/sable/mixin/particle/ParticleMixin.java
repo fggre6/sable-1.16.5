@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.companion.math.*;
+import dev.ryanhcode.sable.mixinterface.clip_overwrite.ClipContextExtension;
 import dev.ryanhcode.sable.mixinterface.particle.ParticleExtension;
 import dev.ryanhcode.sable.mixinterface.particle.ParticleSubLevelKickable;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
@@ -254,23 +255,21 @@ public abstract class ParticleMixin implements ParticleExtension {
                 final org.joml.Vector3d newGlobalPosition = pose.transformPosition(localPosition);
                 movementFromPushing.add(newGlobalPosition).sub(globalBoundsCenter);
             } else {
-                // Conservative fallback: clip_overwrite mixins are excluded, so trace
-                // in global main-level space instead of sub-level-local block space.
+                // Handle sub-levels moving into the particle and pushing it
                 JOMLConversion.getAABBCenter(bounds, globalBoundsCenter);
-                final org.joml.Vector3d globalRayStart = last.transformPosition(
-                        last.transformPositionInverse(globalBoundsCenter, localRayStart), new org.joml.Vector3d());
-                final org.joml.Vector3d globalRayEnd = pose.transformPosition(
-                        pose.transformPositionInverse(globalBoundsCenter, localRayEnd), new org.joml.Vector3d());
+                last.transformPositionInverse(globalBoundsCenter, localRayStart);
+                pose.transformPositionInverse(globalBoundsCenter, localRayEnd);
 
-                final RayTraceContext clipContext = new RayTraceContext(JOMLConversion.toMojang(globalRayStart),
-                        JOMLConversion.toMojang(globalRayEnd),
+                final RayTraceContext clipContext = new RayTraceContext(JOMLConversion.toMojang(localRayStart),
+                        JOMLConversion.toMojang(localRayEnd),
                         RayTraceContext.BlockMode.COLLIDER,
                         RayTraceContext.FluidMode.NONE,
                         null);
+                ((ClipContextExtension) clipContext).sable$setDoNotProject(true);
                 final BlockRayTraceResult result = this.level.clip(clipContext);
 
                 if (result.getType() == RayTraceResult.Type.BLOCK) {
-                    JOMLConversion.toJOML(result.getLocation(), movementFromPushing).sub(globalBoundsCenter);
+                    pose.transformPosition(JOMLConversion.toJOML(result.getLocation(), movementFromPushing)).sub(globalBoundsCenter);
 
                     if (this.sable$trackingSubLevel == null) {
                         this.sable$setTrackingSubLevel((ClientSubLevel) subLevel, result.getLocation());
@@ -284,17 +283,19 @@ public abstract class ParticleMixin implements ParticleExtension {
 
             if (shouldCollide) {
                 final org.joml.Vector3d pushedPosition = JOMLConversion.getAABBCenter(bounds, globalBoundsCenter).add(movementFromPushing);
-                final org.joml.Vector3d globalRayEnd = pushedPosition.add(movement, new org.joml.Vector3d());
+                pose.transformPositionInverse(pushedPosition, localRayStart);
+                pose.transformPositionInverse(pushedPosition.add(movement, localRayEnd), localRayEnd);
 
-                final RayTraceContext clipContext = new RayTraceContext(JOMLConversion.toMojang(pushedPosition),
-                        JOMLConversion.toMojang(globalRayEnd),
+                final RayTraceContext clipContext = new RayTraceContext(JOMLConversion.toMojang(localRayStart),
+                        JOMLConversion.toMojang(localRayEnd),
                         RayTraceContext.BlockMode.COLLIDER,
                         RayTraceContext.FluidMode.NONE,
                         null);
+                ((ClipContextExtension) clipContext).sable$setDoNotProject(true);
                 final BlockRayTraceResult result = this.level.clip(clipContext);
 
                 if (result != null && result.getType() == RayTraceResult.Type.BLOCK) {
-                    final org.joml.Vector3d diff = JOMLConversion.toJOML(result.getLocation(), new org.joml.Vector3d())
+                    final org.joml.Vector3d diff = pose.transformPosition(JOMLConversion.toJOML(result.getLocation(), new org.joml.Vector3d()))
                             .sub(pushedPosition.x(), pushedPosition.y(), pushedPosition.z());
                     movement.set(diff.x, diff.y, diff.z);
                 }
@@ -347,6 +348,11 @@ public abstract class ParticleMixin implements ParticleExtension {
                 }
             }
             //#endregion
+        }
+
+        if (!Double.isFinite(movement.x) || !Double.isFinite(movement.y) || !Double.isFinite(movement.z) || movement.lengthSquared() > 64.0) {
+            // Guard against runaway movement reaching Entity.collideBoundingBox (e.g. from a coordinate-space mismatch)
+            movement.set(motionX, motionY, motionZ);
         }
 
         original.call(movement.x, movement.y, movement.z);
